@@ -6,6 +6,7 @@ import {
   knowledgeItems,
   messages,
   metadata,
+  user as User,
 } from "@/db/schema";
 import { generateSupportAnswer } from "@/lib/openAI";
 import { and, desc, eq } from "drizzle-orm";
@@ -41,10 +42,10 @@ export async function POST(req: NextRequest) {
     let organizationId: string;
     let userEmail: string | undefined;
 
-    const user = await isAuthorized();
-    if (user) {
-      organizationId = user.organization_id;
-      userEmail = user.email;
+    const session = await isAuthorized();
+    if (session) {
+      organizationId = session.organization_id;
+      userEmail = session.email;
     } else if (botId?.trim()) {
       const [widgetRow] = await db
         .select()
@@ -97,9 +98,9 @@ export async function POST(req: NextRequest) {
     let brandName: string | undefined;
     if (userEmail) {
       const [dbUser] = await db
-        .select({ id: user.id })
-        .from(user)
-        .where(eq(user.email, userEmail))
+        .select({ id: User.id })
+        .from(User)
+        .where(eq(User.email, userEmail))
         .limit(1);
 
       if (dbUser) {
