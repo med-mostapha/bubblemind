@@ -23,6 +23,21 @@ const DEFAULT_PUBLIC = {
   opening_message_enabled: "true"
 };
 
+type PublicKey = keyof typeof DEFAULT_PUBLIC;
+const PUBLIC_KEYS = Object.keys(DEFAULT_PUBLIC) as PublicKey[];
+
+// Only expose display fields. Never return id, project_id (the org ID),
+// bot_id or timestamps to the public.
+function toPublicConfig(record: Record<string, unknown> | undefined) {
+  const config: Record<string, unknown> = { ...DEFAULT_PUBLIC };
+  if (!record) return config;
+  for (const key of PUBLIC_KEYS) {
+    const value = record[key];
+    if (value !== null && value !== undefined) config[key] = value;
+  }
+  return config;
+}
+
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
@@ -51,7 +66,7 @@ export async function GET(req: NextRequest) {
       .where(eq(chatWidgetSettings.bot_id, botId));
 
     const record = rows[0];
-    const config = record ? { ...DEFAULT_PUBLIC, ...record } : DEFAULT_PUBLIC;
+    const config = toPublicConfig(record);
 
     return NextResponse.json(config, { headers: CORS_HEADERS });
   } catch (error) {

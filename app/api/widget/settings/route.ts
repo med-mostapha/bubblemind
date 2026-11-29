@@ -50,8 +50,10 @@ function sanitizeBody(body: Record<string, unknown>) {
   );
 }
 
-function createBotId(projectId: string) {
-  return `bot_${projectId}_${crypto.randomUUID().slice(0, 8)}`;
+// Bot IDs are public (they ship in every embed snippet), so they must not
+// contain the organization ID.
+function createBotId() {
+  return `bot_${crypto.randomUUID().replace(/-/g, "")}`;
 }
 
 export async function GET() {
@@ -69,7 +71,7 @@ export async function GET() {
     let record = existing[0];
 
     if (!record) {
-      const bot_id = createBotId(user.organization_id);
+      const bot_id = createBotId();
       const [inserted] = await db
         .insert(chatWidgetSettings)
         .values({
@@ -81,7 +83,7 @@ export async function GET() {
         .returning();
       record = inserted;
     } else if (!record.bot_id) {
-      const bot_id = createBotId(user.organization_id);
+      const bot_id = createBotId();
       await db
         .update(chatWidgetSettings)
         .set({ bot_id, updated_at: new Date() })
@@ -118,7 +120,7 @@ export async function POST(req: NextRequest) {
 
     if (existing[0]) {
       const currentBotId =
-        existing[0].bot_id || createBotId(user.organization_id);
+        existing[0].bot_id || createBotId();
 
       await db
         .update(chatWidgetSettings)
@@ -129,7 +131,7 @@ export async function POST(req: NextRequest) {
         })
         .where(eq(chatWidgetSettings.id, existing[0].id));
     } else {
-      const bot_id = createBotId(user.organization_id);
+      const bot_id = createBotId();
       await db.insert(chatWidgetSettings).values({
         project_id: user.organization_id,
         bot_id,
