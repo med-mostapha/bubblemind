@@ -20,12 +20,14 @@
     "drizzle-kit": "^0.31.9",
     "drizzle-orm": "^0.45.1",
     "framer-motion": "^12.35.0",
+    "jose": "^6.2.18",
     "lucide-react": "^0.575.0",
     "next": "16.1.6",
     "openai": "^6.27.0",
     "radix-ui": "^1.4.3",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "server-only": "^0.0.1",
     "tailwind-merge": "^3.5.0"
   },
   "devDependencies": {

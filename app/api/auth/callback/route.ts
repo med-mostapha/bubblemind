@@ -4,6 +4,7 @@ import { user as User } from "@/db/schema";
 import { db } from "@/db/client";
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
+import { SESSION_COOKIE, SESSION_MAX_AGE, signSession } from "@/lib/session";
 
 function extractOrganizationId(claims: Record<string, unknown>): string | null {
   if (typeof claims.organization_id === "string") return claims.organization_id;
@@ -81,20 +82,18 @@ export async function GET(req: NextRequest) {
     const redirectTo = new URL("/dashboard", req.url);
     const response = NextResponse.redirect(redirectTo);
 
-    response.cookies.set(
-      "user_session",
-      JSON.stringify({
-        email: user.email,
-        organization_id: organizationId,
-      }),
-      {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 7,
-      },
-    );
+    const token = await signSession({
+      email: user.email,
+      organization_id: organizationId,
+    });
+
+    response.cookies.set(SESSION_COOKIE, token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: SESSION_MAX_AGE,
+    });
 
     return response;
   } catch (error) {

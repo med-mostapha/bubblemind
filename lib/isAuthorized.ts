@@ -1,17 +1,9 @@
-"use server";
+import "server-only";
 
 import { cookies } from "next/headers";
-export const isAuthorized = async () => {
-  const cookieStore = await cookies();
-  const userSession = cookieStore.get("user_session");
-  let user = null;
+import { SESSION_COOKIE, verifySession, type UserSession } from "./session";
 
-  if (userSession) {
-    try {
-      user = JSON.parse(userSession.value);
-    } catch (error) {
-      console.error("Failed to parse user session cookie:", error);
-    }
-  }
-  return user;
+export const isAuthorized = async (): Promise<UserSession | null> => {
+  const cookieStore = await cookies();
+  return verifySession(cookieStore.get(SESSION_COOKIE)?.value);
 };
