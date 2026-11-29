@@ -11,7 +11,7 @@ This is the checklist for fixing every issue in [`review.md`](./review.md). The 
 
 ## 🔴 Critical
 
-- [ ] **C1 — Signed session cookie (`jose`, HS256)**
+- [x] **C1 — Signed session cookie (`jose`, HS256)** — `284f4ae`
   1. `pnpm add jose`. Add `SESSION_SECRET` (32+ random bytes) to `.env` and the Vercel env vars. Document it in the README.
   2. Create `lib/session.ts`:
      - `signSession({ email, organization_id })` → `new SignJWT(...).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("7d").sign(secret)`
@@ -21,13 +21,13 @@ This is the checklist for fixing every issue in [`review.md`](./review.md). The 
   5. Expect every existing session to become invalid, so users must log in again.
   6. Check: a hand-made JSON cookie gets a 401, and a real login still works.
 
-- [ ] **C2 — Stop exposing the org ID**
+- [x] **C2 — Stop exposing the org ID** — `c4001dd` (run `scripts/rotate-bot-ids.sql` manually when ready)
   1. `createBotId()` → `` `bot_${crypto.randomUUID().replace(/-/g, "")}` `` (no org ID).
   2. `public-config`: build the response from an explicit allow-list of public fields. Never return `id`, `project_id`, or `updated_at`.
   3. Write a one-off script or migration that regenerates `bot_id` for existing rows, and tell customers to update their snippet.
   4. Check: `curl /api/widget/public-config?botId=…` doesn't contain the org ID.
 
-- [ ] **C3 — Fix the authenticated chat crash**
+- [x] **C3 — Fix the authenticated chat crash** — `0b80c0e`
   1. In `app/api/chat/message/route.ts`, `import { user as User } from "@/db/schema"`.
   2. Rename the session variable to `session` and query `User`.
   3. Check: send a message from the dashboard while logged in and get a 200 with an answer.
@@ -122,7 +122,7 @@ This is the checklist for fixing every issue in [`review.md`](./review.md). The 
 - [ ] **L11** — Delete `ChatWidgetSettingsModal.tsx`, and implement or hide the sidebar "New Instance" button.
 - [ ] **L12** — Fix the 5 `react-hooks/set-state-in-effect` lint errors and clean up the warnings.
 - [ ] **L13** — Add an inline `<head>` script that applies the saved theme before the page paints.
-- [ ] **L14** — Give `isAuthorized` a typed return value and use `server-only` (done together with C1).
+- [x] **L14** — (done in `284f4ae`) Give `isAuthorized` a typed return value and use `server-only` (done together with C1).
 - [ ] **L15** — Upsert the user in the auth callback so `organization_id` and `name` stay current.
 
 ---
