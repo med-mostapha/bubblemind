@@ -210,9 +210,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ conversationId: convId, answer });
   } catch (error) {
     console.error("Error handling chat message:", error);
-    const errorMsg = error instanceof Error ? error.message : "Unknown error";
     return NextResponse.json(
-      { error: "Internal Server Error", details: errorMsg },
+      { error: "Internal Server Error" },
       { status: 500 },
     );
   }

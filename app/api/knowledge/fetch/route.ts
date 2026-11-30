@@ -21,9 +21,8 @@ export async function GET() {
     });
   } catch (error) {
     console.error("Error fetching knowledge:", error);
-    const errorMsg = error instanceof Error ? error.message : "Unknown error";
     return NextResponse.json(
-      { error: "Internal Server Error", details: errorMsg },
+      { error: "Internal Server Error" },
       { status: 500 }
     );
   }
