@@ -21,10 +21,30 @@
 
       var defaultConfig = {
         bubble_color: "#22C55E",
-        bubble_icon: "\uD83D\uDCDC",
+        bubble_icon: "\uD83D\uDCAC",
         bubble_icon_url: "",
         company_logo_url: ""
       };
+
+      var BUBBLE_SIZES = { small: 44, medium: 52, large: 60 };
+
+      function bubbleSize(c) {
+        return BUBBLE_SIZES[c && c.bubble_size] || BUBBLE_SIZES.medium;
+      }
+
+      function isLeft(c) {
+        return !!c && c.bubble_position === "bottom-left";
+      }
+
+      function ensureStyles() {
+        if (document.getElementById("ai-widget-pulse-style")) return;
+        var style = document.createElement("style");
+        style.id = "ai-widget-pulse-style";
+        style.textContent =
+          "@keyframes ai-widget-pulse{0%,100%{opacity:0.4;transform:scale(0.9)}50%{opacity:1;transform:scale(1.1)}}" +
+          "@keyframes ai-widget-bubble-pulse{0%,100%{opacity:1}50%{opacity:0.75}}";
+        (document.head || document.documentElement).appendChild(style);
+      }
 
       // Config values come from the API: never inject them as HTML or raw CSS.
       function setIcon(el, c) {
@@ -51,28 +71,26 @@
         dot.style.cssText =
           "width:6px;height:6px;border-radius:50%;background:rgba(0,0,0,0.25);animation:ai-widget-pulse 1s ease-in-out infinite;";
         bubble.appendChild(dot);
-        if (!document.getElementById("ai-widget-pulse-style")) {
-          var style = document.createElement("style");
-          style.id = "ai-widget-pulse-style";
-          style.textContent = "@keyframes ai-widget-pulse{0%,100%{opacity:0.4;transform:scale(0.9)}50%{opacity:1;transform:scale(1.1)}}";
-          (document.head || document.documentElement).appendChild(style);
-        }
+        ensureStyles();
         return bubble;
       }
 
       function buildBubble(config) {
         var c = config || defaultConfig;
         var bg = c.bubble_color || defaultConfig.bubble_color;
+        var size = bubbleSize(c);
         var bubble = document.createElement("button");
         bubble.setAttribute("type", "button");
-        bubble.setAttribute("aria-label", "Open chat");
+        bubble.setAttribute("aria-label", c.tooltip_text || "Open chat");
         var logoUrl = c.company_logo_url || c.bubble_icon_url || "";
         if (!isSafeUrl(logoUrl)) logoUrl = "";
         // The API returns real booleans.
         var useLogoAsBubble = c.use_logo_as_bubble === true;
         if (logoUrl && useLogoAsBubble) {
           bubble.style.cssText =
-            "width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,0.9);cursor:pointer;background:transparent;padding:0;overflow:hidden;display:block;box-shadow:0 2px 12px rgba(0,0,0,0.2);transition:transform 0.2s ease, box-shadow 0.2s ease;";
+            "border-radius:50%;border:2px solid rgba(255,255,255,0.9);cursor:pointer;background:transparent;padding:0;overflow:hidden;display:block;box-shadow:0 2px 12px rgba(0,0,0,0.2);transition:transform 0.2s ease, box-shadow 0.2s ease;";
+          bubble.style.width = size + "px";
+          bubble.style.height = size + "px";
           var img = document.createElement("img");
           img.src = logoUrl;
           img.alt = "Chat";
@@ -85,13 +103,18 @@
           bubble.appendChild(img);
         } else {
           bubble.style.cssText =
-            "width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,0.15);transition:transform 0.2s ease, box-shadow 0.2s ease;overflow:hidden;";
+            "border-radius:50%;border:none;cursor:pointer;color:#fff;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,0.15);transition:transform 0.2s ease, box-shadow 0.2s ease;overflow:hidden;";
           bubble.style.background = bg;
+          bubble.style.width = size + "px";
+          bubble.style.height = size + "px";
+          bubble.style.fontSize = Math.round(size * 0.42) + "px";
           if (logoUrl) {
             var smallImg = document.createElement("img");
             smallImg.src = logoUrl;
             smallImg.alt = "Chat";
-            smallImg.style.cssText = "width:24px;height:24px;object-fit:cover;border-radius:50%;";
+            smallImg.style.cssText = "object-fit:cover;border-radius:50%;";
+            smallImg.style.width = Math.round(size * 0.5) + "px";
+            smallImg.style.height = Math.round(size * 0.5) + "px";
             smallImg.onerror = function () {
               setIcon(bubble, c);
             };
@@ -108,6 +131,10 @@
           bubble.style.transform = "scale(1)";
           bubble.style.boxShadow = "0 2px 12px rgba(0,0,0,0.15)";
         };
+        if (c.bubble_animation === true) {
+          ensureStyles();
+          bubble.style.animation = "ai-widget-bubble-pulse 2s ease-in-out infinite";
+        }
         return bubble;
       }
 
@@ -131,8 +158,30 @@
         iframe.style.cssText =
           "width:100%;height:100%;border:none;border-radius:16px;box-shadow:0 20px 50px rgba(15,23,42,0.4);background:#fff;display:block;";
 
+        var tooltip = document.createElement("div");
+        tooltip.style.cssText =
+          "position:absolute;white-space:nowrap;background:#1F2937;color:#fff;font-size:12px;padding:6px 10px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.2);pointer-events:none;display:none;";
+
         var open = false;
         var loaded = false;
+
+        // Position, window placement and tooltip follow the saved settings.
+        function applyConfig(c) {
+          var size = bubbleSize(c);
+          var left = isLeft(c);
+          container.style.left = left ? "20px" : "";
+          container.style.right = left ? "" : "20px";
+          wrapper.style.bottom = size + 8 + "px";
+          wrapper.style.left = left ? "0" : "";
+          wrapper.style.right = left ? "" : "0";
+          wrapper.style.transformOrigin = left ? "bottom left" : "bottom right";
+
+          tooltip.textContent = (c && c.tooltip_text) || "";
+          tooltip.style.bottom = Math.round(size / 2 - 14) + "px";
+          tooltip.style.left = left ? size + 10 + "px" : "";
+          tooltip.style.right = left ? "" : size + 10 + "px";
+          tooltip.style.display = tooltip.textContent && !open ? "block" : "none";
+        }
 
         function onClick() {
           open = !open;
@@ -144,10 +193,12 @@
             wrapper.style.pointerEvents = "auto";
             wrapper.style.transform = "scale(1)";
             wrapper.style.opacity = "1";
+            tooltip.style.display = "none";
           } else {
             wrapper.style.transform = "scale(0)";
             wrapper.style.opacity = "0";
             wrapper.style.pointerEvents = "none";
+            tooltip.style.display = tooltip.textContent ? "block" : "none";
           }
         }
 
@@ -158,17 +209,21 @@
           wrapper.appendChild(iframe);
           container.appendChild(wrapper);
           container.appendChild(bubble);
+          container.appendChild(tooltip);
           document.body.appendChild(container);
 
           var configUrl = origin + "/api/widget/public-config?botId=" + encodeURIComponent(botId);
           fetch(configUrl)
             .then(function (res) { return res.ok ? res.json() : null; })
             .then(function (data) {
-              var nextBubble = buildBubble(data || defaultConfig);
+              var config = data || defaultConfig;
+              applyConfig(config);
+              var nextBubble = buildBubble(config);
               nextBubble.onclick = onClick;
               container.replaceChild(nextBubble, bubble);
             })
             .catch(function () {
+              applyConfig(defaultConfig);
               var nextBubble = buildBubble(defaultConfig);
               nextBubble.onclick = onClick;
               container.replaceChild(nextBubble, bubble);
@@ -176,9 +231,11 @@
         } else {
           bubble = buildBubble(defaultConfig);
           bubble.onclick = onClick;
+          applyConfig(defaultConfig);
           wrapper.appendChild(iframe);
           container.appendChild(wrapper);
           container.appendChild(bubble);
+          container.appendChild(tooltip);
           document.body.appendChild(container);
         }
       }
