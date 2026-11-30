@@ -2,7 +2,7 @@ import { isAuthorized } from "@/lib/isAuthorized";
 import { validateWidgetSettings } from "@/lib/widgetSettings";
 import { db } from "@/db/client";
 import { chatWidgetSettings } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 const DEFAULT_SETTINGS = {
@@ -31,6 +31,38 @@ function createBotId() {
   return `bot_${crypto.randomUUID().replace(/-/g, "")}`;
 }
 
+// Keep an existing bot_id; only fill it when missing.
+const keepBotId = sql`coalesce(${chatWidgetSettings.bot_id}, excluded.bot_id)`;
+
+/**
+ * Returns the org's settings row, creating it if needed. Uses an upsert on
+ * the unique project_id index so concurrent requests can't create
+ * duplicate rows with different bot IDs.
+ */
+async function ensureSettings(organizationId: string) {
+  const [existing] = await db
+    .select()
+    .from(chatWidgetSettings)
+    .where(eq(chatWidgetSettings.project_id, organizationId))
+    .limit(1);
+  if (existing?.bot_id) return existing;
+
+  const [record] = await db
+    .insert(chatWidgetSettings)
+    .values({
+      project_id: organizationId,
+      bot_id: createBotId(),
+      ...DEFAULT_SETTINGS,
+      updated_at: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: chatWidgetSettings.project_id,
+      set: { bot_id: keepBotId },
+    })
+    .returning();
+  return record;
+}
+
 export async function GET() {
   try {
     const user = await isAuthorized();
@@ -38,33 +70,7 @@ export async function GET() {
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const existing = await db
-      .select()
-      .from(chatWidgetSettings)
-      .where(eq(chatWidgetSettings.project_id, user.organization_id));
-
-    let record = existing[0];
-
-    if (!record) {
-      const bot_id = createBotId();
-      const [inserted] = await db
-        .insert(chatWidgetSettings)
-        .values({
-          project_id: user.organization_id,
-          bot_id,
-          ...DEFAULT_SETTINGS,
-          updated_at: new Date(),
-        })
-        .returning();
-      record = inserted;
-    } else if (!record.bot_id) {
-      const bot_id = createBotId();
-      await db
-        .update(chatWidgetSettings)
-        .set({ bot_id, updated_at: new Date() })
-        .where(eq(chatWidgetSettings.id, record.id));
-      record = { ...record, bot_id };
-    }
+    const record = await ensureSettings(user.organization_id);
 
     return NextResponse.json({
       settings: { ...DEFAULT_SETTINGS, ...record },
@@ -103,33 +109,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const existing = await db
-      .select()
-      .from(chatWidgetSettings)
-      .where(eq(chatWidgetSettings.project_id, user.organization_id));
-
-    if (existing[0]) {
-      const currentBotId =
-        existing[0].bot_id || createBotId();
-
-      await db
-        .update(chatWidgetSettings)
-        .set({
-          ...safe,
-          bot_id: currentBotId,
-          updated_at: new Date(),
-        })
-        .where(eq(chatWidgetSettings.id, existing[0].id));
-    } else {
-      const bot_id = createBotId();
-      await db.insert(chatWidgetSettings).values({
+    const now = new Date();
+    await db
+      .insert(chatWidgetSettings)
+      .values({
         project_id: user.organization_id,
-        bot_id,
+        bot_id: createBotId(),
         ...DEFAULT_SETTINGS,
         ...safe,
-        updated_at: new Date(),
+        updated_at: now,
+      })
+      .onConflictDoUpdate({
+        target: chatWidgetSettings.project_id,
+        set: { ...safe, bot_id: keepBotId, updated_at: now },
       });
-    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

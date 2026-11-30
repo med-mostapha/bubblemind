@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, boolean, timestamp, index } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  boolean,
+  timestamp,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 /**
  * Core authenticated user.
@@ -140,5 +147,6 @@ export const chatWidgetSettings = pgTable(
     opening_message_enabled: boolean("opening_message_enabled").default(true),
     updated_at: timestamp("updated_at").notNull().defaultNow(),
   },
-  (t) => [index("widget_project_idx").on(t.project_id)],
+  // One settings row (and one bot_id) per organization.
+  (t) => [uniqueIndex("widget_project_idx").on(t.project_id)],
 );
