@@ -8,7 +8,7 @@ import {
   metadata,
   user as User,
 } from "@/db/schema";
-import { generateSupportAnswer } from "@/lib/openAI";
+import { generateSupportAnswer, type ChatTurn } from "@/lib/openAI";
 import { and, count, desc, eq, gt } from "drizzle-orm";
 import { createRateLimiter, getClientIp } from "@/lib/rateLimit";
 import { NextRequest, NextResponse } from "next/server";
@@ -21,6 +21,29 @@ type PostBody = {
 
 const MAX_CONTEXT_CHARS = 8000;
 const MAX_MESSAGE_CHARS = 2000;
+// Earlier turns sent to the model, newest first, within a character budget
+// so they fit next to the knowledge context in a small model.
+const MAX_HISTORY_MESSAGES = 10;
+const MAX_HISTORY_CHARS = 6000;
+
+async function loadHistory(conversationId: string): Promise<ChatTurn[]> {
+  const rows = await db
+    .select({ role: messages.role, content: messages.content })
+    .from(messages)
+    .where(eq(messages.conversation_id, conversationId))
+    .orderBy(desc(messages.createdAt))
+    .limit(MAX_HISTORY_MESSAGES);
+
+  const history: ChatTurn[] = [];
+  let budget = MAX_HISTORY_CHARS;
+  for (const row of rows) {
+    if (row.role !== "user" && row.role !== "assistant") continue;
+    if (row.content.length > budget) break;
+    budget -= row.content.length;
+    history.unshift({ role: row.role, content: row.content });
+  }
+  return history;
+}
 
 // Per IP: 20 messages per minute (best-effort, per server instance).
 const ipLimiter = createRateLimiter({ limit: 20, windowMs: 60_000 });
@@ -99,7 +122,15 @@ export async function POST(req: NextRequest) {
       return tooManyRequests(60);
     }
 
+    if (conversationId !== undefined && typeof conversationId !== "string") {
+      return NextResponse.json(
+        { error: "conversationId must be a string" },
+        { status: 400 },
+      );
+    }
+
     let convId = conversationId;
+    let history: ChatTurn[] = [];
     if (!convId) {
       const [conv] = await db
         .insert(conversations)
@@ -125,6 +156,8 @@ export async function POST(req: NextRequest) {
           { status: 404 },
         );
       }
+      // Load before saving the new message so it isn't duplicated.
+      history = await loadHistory(convId);
     }
 
     await db.insert(messages).values({
@@ -173,6 +206,7 @@ export async function POST(req: NextRequest) {
 
     const answer = await generateSupportAnswer({
       question: message,
+      history,
       knowledgeContext,
       brandName,
     });

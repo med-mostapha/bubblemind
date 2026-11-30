@@ -113,14 +113,22 @@ function fixMojibake(text: string): string {
   return out;
 }
 
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
 interface GenerateSupportAnswerParams {
   question: string;
+  /** Earlier turns of the conversation, oldest first. */
+  history?: ChatTurn[];
   knowledgeContext: string;
   brandName?: string;
 }
 
 export async function generateSupportAnswer({
   question,
+  history = [],
   knowledgeContext,
   brandName,
 }: GenerateSupportAnswerParams) {
@@ -134,14 +142,16 @@ STRICT RULES:
 - Reply with a SINGLE, short message.
 - Be concise, direct, and helpful.
 - Never invent policies, prices, or guarantees.
-`.trim();
+- Use the earlier messages of the conversation to understand follow-up questions.
 
-    const cleanContext = fixMojibake(knowledgeContext);
-    const userContent = `KNOWLEDGE CONTEXT:\n${cleanContext}\n\nUSER QUESTION:\n${question}`;
+KNOWLEDGE CONTEXT:
+${fixMojibake(knowledgeContext)}
+`.trim();
 
     const content = await callOpenRouter(ASSISTANT_MODEL, [
       { role: "system", content: systemPrompt },
-      { role: "user", content: userContent },
+      ...history,
+      { role: "user", content: question },
     ]);
 
     return fixMojibake(content);
