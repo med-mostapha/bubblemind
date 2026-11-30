@@ -2,7 +2,6 @@ import scaleKit from "@/lib/scalekit";
 import { NextRequest, NextResponse } from "next/server";
 import { user as User } from "@/db/schema";
 import { db } from "@/db/client";
-import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { timingSafeEqual } from "crypto";
 import { SESSION_COOKIE, SESSION_MAX_AGE, signSession } from "@/lib/session";
@@ -72,20 +71,22 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const existing = await db
-      .select()
-      .from(User)
-      .where(eq(User.email, user.email));
-
-    const isNewUser = existing.length === 0;
-
-    if (isNewUser) {
-      await db.insert(User).values({
+    // Create the user, or keep their organization (and name, when the
+    // provider sends one) in sync with the token on every login.
+    await db
+      .insert(User)
+      .values({
         email: user.email,
         name: user.name || "Anonymous",
         organization_id: organizationId,
+      })
+      .onConflictDoUpdate({
+        target: User.email,
+        set: {
+          organization_id: organizationId,
+          ...(user.name ? { name: user.name } : {}),
+        },
       });
-    }
 
     const redirectTo = new URL("/dashboard", req.url);
     const response = NextResponse.redirect(redirectTo);
