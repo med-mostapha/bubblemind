@@ -10,6 +10,7 @@ import {
 import { generateSupportAnswer, type ChatTurn } from "@/lib/openAI";
 import { and, count, desc, eq, gt } from "drizzle-orm";
 import { createRateLimiter, getClientIp } from "@/lib/rateLimit";
+import { buildKnowledgeContext } from "@/lib/retrieval";
 import { NextRequest, NextResponse } from "next/server";
 
 type PostBody = {
@@ -57,12 +58,8 @@ function tooManyRequests(retryAfterSec: number) {
   );
 }
 
-function trimContext(context: string, maxChars: number): string {
-  if (context.length <= maxChars) return context;
-  const truncated = context.slice(0, maxChars);
-  const lastSeparator = truncated.lastIndexOf("\n\n---\n\n");
-  return lastSeparator > 0 ? truncated.slice(0, lastSeparator) : truncated;
-}
+// Upper bound on items considered per message.
+const MAX_KNOWLEDGE_ITEMS = 200;
 
 export async function POST(req: NextRequest) {
   try {
@@ -172,22 +169,27 @@ export async function POST(req: NextRequest) {
       .limit(1);
     const brandName = orgMetadata?.business_name;
 
+    // Don't load raw_content: only the summaries are used as context.
     const knowledge = await db
-      .select()
+      .select({
+        type: knowledgeItems.type,
+        title: knowledgeItems.title,
+        source_url: knowledgeItems.source_url,
+        summarized_content: knowledgeItems.summarized_content,
+        createdAt: knowledgeItems.createdAt,
+      })
       .from(knowledgeItems)
       .where(eq(knowledgeItems.organization_id, organizationId))
       .orderBy(desc(knowledgeItems.createdAt))
-      .limit(20);
+      .limit(MAX_KNOWLEDGE_ITEMS);
 
-    const contextPieces = knowledge.map((item) => {
-      const header = `[${item.type.toUpperCase()}] ${item.title}${
-        item.source_url ? ` (${item.source_url})` : ""
-      }`;
-      return `${header}\n${item.summarized_content}`;
-    });
-
-    const knowledgeContext = trimContext(
-      contextPieces.join("\n\n---\n\n"),
+    // Include the previous user turn so follow-ups ("how much is it?")
+    // still match the topic they refer to.
+    const previousQuestion =
+      [...history].reverse().find((turn) => turn.role === "user")?.content ?? "";
+    const knowledgeContext = buildKnowledgeContext(
+      knowledge,
+      `${message} ${previousQuestion}`,
       MAX_CONTEXT_CHARS,
     );
 
