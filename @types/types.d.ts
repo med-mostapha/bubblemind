@@ -26,7 +26,7 @@ interface PublicWidgetConfig {
   bubble_icon: string;
   bubble_icon_url: string;
   bubble_size: BubbleSize;
-  bubble_animation: string;
+  bubble_animation: boolean;
   tooltip_text: string;
   window_primary_color: string;
   window_background_color: string;
@@ -35,9 +35,9 @@ interface PublicWidgetConfig {
   window_header_title: string;
   window_header_subtitle: string;
   company_logo_url: string;
-  use_logo_as_bubble: string;
+  use_logo_as_bubble: boolean;
   opening_message: string;
-  opening_message_enabled: string;
+  opening_message_enabled: boolean;
 }
 
 interface Conversation {

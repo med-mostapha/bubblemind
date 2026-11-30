@@ -9,7 +9,7 @@ const DEFAULT_PUBLIC = {
   bubble_icon: "💬",
   bubble_icon_url: "",
   bubble_size: "medium",
-  bubble_animation: "true",
+  bubble_animation: true,
   tooltip_text: "Need help? Chat with us",
   window_primary_color: "#22C55E",
   window_background_color: "#020617",
@@ -18,9 +18,9 @@ const DEFAULT_PUBLIC = {
   window_header_title: "AI Assistant",
   window_header_subtitle: "Ask anything about our services",
   company_logo_url: "",
-  use_logo_as_bubble: "true",
+  use_logo_as_bubble: false,
   opening_message: "Hello 👋\nHow can I help you today?",
-  opening_message_enabled: "true"
+  opening_message_enabled: true
 };
 
 type PublicKey = keyof typeof DEFAULT_PUBLIC;

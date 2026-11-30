@@ -68,7 +68,8 @@
         bubble.setAttribute("aria-label", "Open chat");
         var logoUrl = c.company_logo_url || c.bubble_icon_url || "";
         if (!isSafeUrl(logoUrl)) logoUrl = "";
-        var useLogoAsBubble = c.use_logo_as_bubble !== "false";
+        // The API returns real booleans.
+        var useLogoAsBubble = c.use_logo_as_bubble === true;
         if (logoUrl && useLogoAsBubble) {
           bubble.style.cssText =
             "width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,0.9);cursor:pointer;background:transparent;padding:0;overflow:hidden;display:block;box-shadow:0 2px 12px rgba(0,0,0,0.2);transition:transform 0.2s ease, box-shadow 0.2s ease;";
