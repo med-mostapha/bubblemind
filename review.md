@@ -1,4 +1,4 @@
-# BubbleMind — Code Review
+# MINDORA — Code Review
 
 **Date:** 2026-11-29
 **Scope:** The whole repository: API routes, `lib/`, `db/`, dashboard pages, the embeddable widget (`public/widget.js`, `app/widget/embed`, `components/widget/ChatWidget.tsx`).

@@ -4,14 +4,16 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 
 type Theme = "dark" | "light";
 
-export const THEME_STORAGE_KEY = "bubblemind-theme";
-const THEME_EVENT = "bubblemind-theme-change";
+export const THEME_STORAGE_KEY = "mindora-theme";
+// Key used before the rename; still read so saved preferences survive.
+const LEGACY_THEME_STORAGE_KEY = "bubblemind-theme";
+const THEME_EVENT = "mindora-theme-change";
 
 /**
  * Runs in <head> before the page paints (see app/layout.tsx), so the saved
  * theme is applied without a flash of the wrong one.
  */
-export const themeInitScript = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");document.documentElement.classList.toggle("dark",t!=="light");}catch(e){document.documentElement.classList.add("dark");}})();`;
+export const themeInitScript = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}")||localStorage.getItem("${LEGACY_THEME_STORAGE_KEY}");document.documentElement.classList.toggle("dark",t!=="light");}catch(e){document.documentElement.classList.add("dark");}})();`;
 
 interface ThemeContextType {
   theme: Theme;

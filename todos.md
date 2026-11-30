@@ -1,4 +1,4 @@
-# BubbleMind — Fix Plan
+# MINDORA — Fix Plan
 
 This is the checklist for fixing every issue in [`review.md`](./review.md). The IDs match.
 

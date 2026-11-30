@@ -1,4 +1,4 @@
-# BuBbLEMInD — AI Customer Support SaaS
+# MINDORA — AI Customer Support SaaS
 
 A multi-tenant SaaS platform that allows businesses to create a customizable AI chatbot widget, powered by their own knowledge base.
 

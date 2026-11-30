@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
       let res: Response;
       try {
         res = await fetch(zenUrl.toString(), {
-          headers: { "User-Agent": "bubblemind/1.0" },
+          headers: { "User-Agent": "mindora/1.0" },
           signal: AbortSignal.timeout(SCRAPE_TIMEOUT_MS),
         });
       } catch (err) {
