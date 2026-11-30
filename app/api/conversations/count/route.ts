@@ -16,7 +16,7 @@ export async function GET() {
       .from(conversations)
       .where(eq(conversations.organization_id, user.organization_id));
 
-    return NextResponse.json({ count: Number(row?.count) ?? 0 });
+    return NextResponse.json({ count: Number(row?.count ?? 0) || 0 });
   } catch (error) {
     console.error("Error fetching conversation count:", error);
     return NextResponse.json({ count: 0 }, { status: 200 });
