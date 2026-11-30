@@ -74,6 +74,10 @@ export default function WidgetDashboardPage() {
   );
 
   const [error, setError] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<
+    | { state: "idle" | "saving" | "saved" }
+    | { state: "error"; message: string }
+  >({ state: "idle" });
   const isFirstLoad = useRef(true);
   const router = useRouter();
 
@@ -117,14 +121,30 @@ export default function WidgetDashboardPage() {
     }
 
     const timeout = setTimeout(async () => {
+      setSaveStatus({ state: "saving" });
       try {
-        await fetch("/api/widget/settings", {
+        const res = await fetch("/api/widget/settings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(widgetSettings),
         });
+        if (res.ok) {
+          setSaveStatus({ state: "saved" });
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        const fields = data?.fields as Record<string, string> | undefined;
+        const message = fields
+          ? Object.entries(fields)
+              .map(([field, reason]) => `${field.replace(/_/g, " ")} ${reason}`)
+              .join("; ")
+          : data?.error || "Could not save your changes.";
+        setSaveStatus({ state: "error", message });
       } catch {
-        // best-effort
+        setSaveStatus({
+          state: "error",
+          message: "Network error: your changes were not saved.",
+        });
       }
     }, 500);
 
@@ -171,7 +191,20 @@ export default function WidgetDashboardPage() {
         </div>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-6 space-y-2">
+        <div className="text-xs min-h-4" aria-live="polite">
+          {saveStatus.state === "saving" && (
+            <span className="text-zinc-500">Saving…</span>
+          )}
+          {saveStatus.state === "saved" && (
+            <span className="text-emerald-500">All changes saved</span>
+          )}
+          {saveStatus.state === "error" && (
+            <span className="text-red-500">
+              Not saved: {saveStatus.message}
+            </span>
+          )}
+        </div>
         <ChatWidgetSettingsPanel
           settings={widgetSettings}
           onChange={setWidgetSettings}
