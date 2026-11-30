@@ -6,6 +6,7 @@ interface OpenRouterMessage {
 }
 
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+const OPENROUTER_TIMEOUT_MS = 30_000;
 
 const SUMMARY_MODEL =
   process.env.OPENROUTER_SUMMARY_MODEL || "meta-llama/llama-3-8b-instruct:free";
@@ -23,6 +24,7 @@ async function callOpenRouter(model: string, messages: OpenRouterMessage[]) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ model, messages }),
+    signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS),
   });
 
   if (!res.ok) {

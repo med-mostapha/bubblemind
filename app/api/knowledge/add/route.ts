@@ -5,6 +5,8 @@ import { knowledgeItems } from "@/db/schema";
 import { NextRequest, NextResponse } from "next/server";
 import { MAX_CONTENT_CHARS, truncate } from "@/lib/knowledgeLimits";
 
+const SCRAPE_TIMEOUT_MS = 45_000;
+
 function isValidUrl(value: string): boolean {
   try {
     const url = new URL(value);
@@ -49,9 +51,21 @@ export async function POST(req: NextRequest) {
       zenUrl.searchParams.set("url", url);
       zenUrl.searchParams.set("response_type", "markdown");
 
-      const res = await fetch(zenUrl.toString(), {
-        headers: { "User-Agent": "bubblemind/1.0" },
-      });
+      let res: Response;
+      try {
+        res = await fetch(zenUrl.toString(), {
+          headers: { "User-Agent": "bubblemind/1.0" },
+          signal: AbortSignal.timeout(SCRAPE_TIMEOUT_MS),
+        });
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "TimeoutError") {
+          return NextResponse.json(
+            { error: "The website took too long to respond" },
+            { status: 504 },
+          );
+        }
+        throw err;
+      }
 
       if (!res.ok) {
         const text = await res.text().catch(() => "");
