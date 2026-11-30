@@ -101,10 +101,12 @@ export default function WidgetEmbedPage({ searchParams }: EmbedPageProps) {
 
   useEffect(() => {
     if (!botId) return;
+    // On any failure, fall back to the default look instead of showing the
+    // loading skeleton forever.
     fetch("/api/widget/public-config?botId=" + encodeURIComponent(botId))
       .then((res) => (res.ok ? res.json() : null))
-      .then((data) => data && setConfig(data))
-      .catch(() => {});
+      .catch(() => null)
+      .then((data) => setConfig(data && typeof data === "object" ? data : {}));
   }, [botId]);
 
   const greeting =
