@@ -69,43 +69,43 @@ This is the checklist for fixing every issue in [`review.md`](./review.md). The 
 
 ## 🟡 Medium
 
-- [ ] **M1 — Send conversation history to the LLM**
+- [x] **M1 — Send conversation history to the LLM** — `abd9bff`
   1. Load the last 10 messages of `convId`, oldest first.
   2. Change `generateSupportAnswer` to accept `history` and send it as `user`/`assistant` turns.
   3. Check: a follow-up question is answered in context.
 
-- [ ] **M2 — Brand name per org, for widget visitors too**
+- [x] **M2 — Brand name per org, for widget visitors too** — `60111a7` (migration 0013)
   1. Write a migration that adds `organization_id` to `metadata` (backfilled from `users`) and makes it unique.
   2. Read and write metadata by org in the `metadata/*` routes and the chat route.
   3. Check: a widget visitor's answer mentions the business name.
 
-- [ ] **M3 — Better knowledge retrieval**
+- [x] **M3 — Better knowledge retrieval** — `eea5e41` (keyword ranking; embeddings are still a later upgrade)
   1. Short term: score items by keyword overlap with the question and pick the best ones within `MAX_CONTEXT_CHARS`.
   2. Long term: chunk the content, store embeddings (pgvector on Neon), and retrieve the top-k chunks.
 
-- [ ] **M4 — Use real booleans for widget flags**
+- [x] **M4 — Use real booleans for widget flags** — `c7c00cb`
   1. Make `DEFAULT_PUBLIC` use booleans, and update the `PublicWidgetConfig` types to match.
   2. `widget.js`: `var useLogoAsBubble = c.use_logo_as_bubble === true;` (do the same for the other flags).
   3. Check: turning the toggle off shows the colored bubble.
 
-- [ ] **M5 — Make `widget.js` use every setting**
+- [x] **M5 — Make `widget.js` use every setting** — `fa8e623`
   1. Apply `bubble_position` (left or right for both the container and the window), `bubble_size`, `bubble_animation`, and `tooltip_text` (as the `title` / a tooltip element).
   2. Check: changing each setting in the dashboard changes the embedded widget.
 
-- [ ] **M6 — Validate settings and show autosave status**
+- [x] **M6 — Validate settings and show autosave status** — `daf9057` (server validation in `50a8662`)
   1. Reuse the H2 validation and return a 400 with the fields that failed.
   2. `app/dashboard/widget/page.tsx`: check `res.ok` and show "Saving… / Saved / Failed to save".
 
-- [ ] **M7 — Dashboard error state**
+- [x] **M7 — Dashboard error state** — `2cb9bcf`
   1. Wrap `bootstrap` in try/catch and check `res.ok` before calling `.json()`.
   2. Show an error message with a retry button instead of the endless skeleton.
 
-- [ ] **M8 — Harden `metadata/store`**
+- [x] **M8 — Harden `metadata/store`** — `814a91d`
   1. Add try/catch and validate the body (non-empty strings, valid URL).
   2. Add a unique constraint (together with M2) and handle `onConflict`.
   3. Return JSON `{ error }` everywhere.
 
-- [ ] **M9 — Make migrations run on a fresh database**
+- [x] **M9 — Make migrations run on a fresh database** — `d1f0459`
   1. In `drizzle/0007_cheerful_spot.sql`, add `USING "<col>"::<type>` to every `SET DATA TYPE` statement (boolean and timestamp columns).
   2. This is safe for databases that already applied 0007, because the drizzle migrator doesn't re-run or re-hash applied migrations.
   3. Check: on an empty Postgres, `pnpm db:migrate` applies 0000 through the latest migration.
