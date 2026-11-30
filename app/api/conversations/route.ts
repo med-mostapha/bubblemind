@@ -7,6 +7,12 @@ import { NextRequest, NextResponse } from "next/server";
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 
+/** Parses a positive integer query param, falling back on bad input. */
+function parsePositiveInt(value: string | null, fallback: number): number {
+  const n = Number.parseInt(value ?? "", 10);
+  return Number.isFinite(n) && n >= 1 ? n : fallback;
+}
+
 export async function GET(req: NextRequest) {
   try {
     const user = await isAuthorized();
@@ -15,10 +21,10 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const page = Math.max(1, parseInt(searchParams.get("page") ?? "1"));
+    const page = parsePositiveInt(searchParams.get("page"), 1);
     const limit = Math.min(
       MAX_PAGE_SIZE,
-      parseInt(searchParams.get("limit") ?? String(DEFAULT_PAGE_SIZE)),
+      parsePositiveInt(searchParams.get("limit"), DEFAULT_PAGE_SIZE),
     );
     const offset = (page - 1) * limit;
 
