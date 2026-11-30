@@ -46,7 +46,7 @@ export default function SettingsPage() {
           const widgetJson = await widgetRes.json();
           setBotId(widgetJson.settings?.bot_id || "Not generated");
         }
-      } catch (_err) {
+      } catch {
         setError("Failed to load settings. Please refresh.");
         setIsMetaDataAvailable(false);
       }

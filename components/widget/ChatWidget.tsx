@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- logos are customer-provided URLs from any host, which next/image cannot optimise without allow-listing every domain. */
+
 import React, { useEffect, useRef, useState } from "react";
 
 type MessageRole = "user" | "assistant";
@@ -45,17 +47,10 @@ export default function ChatWidget({
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (initialGreeting) {
-      setMessages([
-        {
-          id: "greeting",
-          role: "assistant",
-          content: initialGreeting
-        }
-      ]);
-    }
-  }, [initialGreeting]);
+  // The greeting is derived from props, not stored in state.
+  const visibleMessages: ChatMessage[] = initialGreeting
+    ? [{ id: "greeting", role: "assistant", content: initialGreeting }, ...messages]
+    : messages;
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -187,7 +182,7 @@ export default function ChatWidget({
           className="flex-1 px-3 py-3 space-y-2 overflow-y-auto"
           style={{ backgroundColor }}
         >
-          {messages.map((m) => (
+          {visibleMessages.map((m) => (
             <div
               key={m.id}
               className={`flex items-end gap-1.5 ${m.role === "user" ? "justify-end" : "justify-start"}`}

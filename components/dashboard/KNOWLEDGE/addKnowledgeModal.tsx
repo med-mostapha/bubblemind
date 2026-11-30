@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import {
   Upload,
   Loader2,
@@ -14,18 +14,11 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 
-interface KnowledgeSource {
-  id: string;
-  type: string;
-  title: string;
-}
-
 export default function SovereignKnowledgeModal({
   isOpen,
   setIsOpen,
   onImport,
   isLoading,
-  existingSources = [],
   defaultTab = "website",
   setdefaultTab,
 }: {
@@ -33,21 +26,18 @@ export default function SovereignKnowledgeModal({
   setIsOpen: (v: boolean) => void;
   onImport: (data: Record<string, unknown>) => void;
   isLoading: boolean;
-  existingSources?: KnowledgeSource[];
   defaultTab?: string;
   setdefaultTab?: (v: string) => void;
 }) {
-  const [activeTab, setActiveTab] = useState(defaultTab);
+  // The parent owns the tab when it passes setdefaultTab; otherwise keep it here.
+  const [localTab, setLocalTab] = useState(defaultTab);
+  const activeTab = setdefaultTab ? defaultTab : localTab;
   const [error, setError] = useState<string | null>(null);
 
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [docsContent, setDocsContent] = useState("");
   const [docsTitle, setDocsTitle] = useState("");
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-
-  useEffect(() => {
-    setActiveTab(defaultTab);
-  }, [defaultTab]);
 
   const resetForm = useCallback(() => {
     setError(null);
@@ -80,8 +70,12 @@ export default function SovereignKnowledgeModal({
       );
       setIsOpen(false);
       resetForm();
-    } catch (_err) {
-      setError("SYNC_INTERRUPTED: Check network protocols.");
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "SYNC_INTERRUPTED: Check network protocols.",
+      );
     }
   };
 
@@ -140,10 +134,8 @@ export default function SovereignKnowledgeModal({
               value={activeTab}
               onValueChange={(val) => {
                 setError(null);
-                setActiveTab(val);
-                if (setdefaultTab) {
-                  setdefaultTab(val);
-                }
+                if (setdefaultTab) setdefaultTab(val);
+                else setLocalTab(val);
               }}
               className="flex-1 flex flex-col"
             >

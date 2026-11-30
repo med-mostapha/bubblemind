@@ -53,8 +53,15 @@ export default function ConversationsPage() {
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<MessageItem[]>([]);
-  const [messagesLoading, setMessagesLoading] = useState(false);
+  // Messages are stored with the conversation they belong to, so loading
+  // state is derived and a slow response can't show under another chat.
+  const [loaded, setLoaded] = useState<{
+    id: string;
+    messages: MessageItem[];
+  } | null>(null);
+  const messages =
+    selectedId && loaded?.id === selectedId ? loaded.messages : [];
+  const messagesLoading = !!selectedId && loaded?.id !== selectedId;
 
   const fetchConversations = useCallback(async () => {
     setListLoading(true);
@@ -85,21 +92,21 @@ export default function ConversationsPage() {
   }, [router, fetchConversations]);
 
   useEffect(() => {
-    if (!selectedId) {
-      setMessages([]);
-      return;
-    }
-    setMessagesLoading(true);
+    if (!selectedId) return;
+    let cancelled = false;
     fetch(`/api/conversations/${selectedId}/messages`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to load");
         return res.json();
       })
-      .then((data) => {
-        setMessages(Array.isArray(data.messages) ? data.messages : []);
-      })
-      .catch(() => setMessages([]))
-      .finally(() => setMessagesLoading(false));
+      .then((data) => (Array.isArray(data.messages) ? data.messages : []))
+      .catch(() => [])
+      .then((list: MessageItem[]) => {
+        if (!cancelled) setLoaded({ id: selectedId, messages: list });
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedId]);
 
   const selectedConversation = conversations.find((c) => c.id === selectedId);

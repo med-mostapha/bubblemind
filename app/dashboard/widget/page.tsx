@@ -104,7 +104,7 @@ export default function WidgetDashboardPage() {
           const widgetJson = await widgetRes.json();
           setWidgetSettings(widgetJson.settings || null);
         }
-      } catch (_err) {
+      } catch {
         setError("Failed to load widget settings. Please refresh.");
         setIsMetaDataAvailable(false);
       }

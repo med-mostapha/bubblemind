@@ -67,7 +67,10 @@ function Knowledge() {
         });
       }
 
-      if (!response.ok) throw new Error("Failed to add knowledge source");
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.error || "Failed to add knowledge source");
+      }
       await refreshKnowledge();
       setIsAddOpen(false);
     } finally {
@@ -178,7 +181,6 @@ function Knowledge() {
         onImport={handleImportSource}
         isLoading={knowledgeStoringLoader}
         setdefaultTab={setDefaultTab}
-        existingSources={knowledgeSources}
       />
     </div>
   );

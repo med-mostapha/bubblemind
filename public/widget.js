@@ -56,7 +56,7 @@
         try {
           var u = new URL(value, window.location.href);
           return u.protocol === "https:" || u.protocol === "http:";
-        } catch (e) {
+        } catch {
           return false;
         }
       }

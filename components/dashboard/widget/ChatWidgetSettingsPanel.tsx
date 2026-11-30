@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- logos are customer-provided URLs from any host, which next/image cannot optimise without allow-listing every domain. */
+
 import React, { useState } from "react";
 
 export interface ChatWidgetSettings {
