@@ -24,6 +24,27 @@ const STEPS = [
   },
 ];
 
+/** Returns an error message for the current step, or null if it's valid. */
+function validateStep(field: string, value: string): string | null {
+  const v = value.trim();
+  if (field === "businessName") {
+    if (!v) return "Please enter your business name.";
+    if (v.length > 100) return "Business name must be at most 100 characters.";
+  }
+  if (field === "websiteUrl") {
+    if (!v) return "Please enter your website URL.";
+    try {
+      const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(v) ? v : `https://${v}`);
+      if (!["http:", "https:"].includes(url.protocol) || !url.hostname.includes(".")) {
+        throw new Error("invalid");
+      }
+    } catch {
+      return "Please enter a valid website, like example.com.";
+    }
+  }
+  return null;
+}
+
 export default function HighVisibilityOnboarding() {
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState({
@@ -58,7 +79,7 @@ export default function HighVisibilityOnboarding() {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data?.message || "Failed to save workspace info");
+        throw new Error(data?.error || "Failed to save workspace info");
       }
 
       window.location.reload();
@@ -98,6 +119,16 @@ export default function HighVisibilityOnboarding() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                const field = STEPS[step].field;
+                const stepError = validateStep(
+                  field,
+                  (formData as Record<string, string>)[field],
+                );
+                if (stepError) {
+                  setSubmitError(stepError);
+                  return;
+                }
+                setSubmitError(null);
                 if (step === STEPS.length - 1) {
                   handleSubmit();
                 } else {
