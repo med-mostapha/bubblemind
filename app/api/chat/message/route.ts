@@ -6,7 +6,6 @@ import {
   knowledgeItems,
   messages,
   metadata,
-  user as User,
 } from "@/db/schema";
 import { generateSupportAnswer, type ChatTurn } from "@/lib/openAI";
 import { and, count, desc, eq, gt } from "drizzle-orm";
@@ -88,12 +87,10 @@ export async function POST(req: NextRequest) {
     }
 
     let organizationId: string;
-    let userEmail: string | undefined;
 
     const session = await isAuthorized();
     if (session) {
       organizationId = session.organization_id;
-      userEmail = session.email;
     } else if (typeof botId === "string" && botId.trim()) {
       const [widgetRow] = await db
         .select()
@@ -167,23 +164,13 @@ export async function POST(req: NextRequest) {
       content: message,
     });
 
-    let brandName: string | undefined;
-    if (userEmail) {
-      const [dbUser] = await db
-        .select({ id: User.id })
-        .from(User)
-        .where(eq(User.email, userEmail))
-        .limit(1);
-
-      if (dbUser) {
-        const [orgMetadata] = await db
-          .select()
-          .from(metadata)
-          .where(eq(metadata.user_id, dbUser.id))
-          .limit(1);
-        brandName = orgMetadata?.business_name;
-      }
-    }
+    // Same brand for widget visitors and logged-in members.
+    const [orgMetadata] = await db
+      .select({ business_name: metadata.business_name })
+      .from(metadata)
+      .where(eq(metadata.organization_id, organizationId))
+      .limit(1);
+    const brandName = orgMetadata?.business_name;
 
     const knowledge = await db
       .select()

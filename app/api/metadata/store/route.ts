@@ -26,28 +26,25 @@ export async function POST(req: NextRequest) {
     return new NextResponse("User not found", { status: 404 });
   }
 
-  const existing = await db
-    .select({ id: metadata.id })
-    .from(metadata)
-    .where(eq(metadata.user_id, dbUser.id))
-    .limit(1);
-
-  if (existing.length > 0) {
-    return NextResponse.json(
-      { error: "Workspace metadata already exists" },
-      { status: 409 },
-    );
-  }
-
+  // One profile per organization; the unique index makes this race-free.
   const [record] = await db
     .insert(metadata)
     .values({
+      organization_id: session.organization_id,
       user_id: dbUser.id,
       business_name,
       website_url,
       external_links: external_links || null,
     })
+    .onConflictDoNothing({ target: metadata.organization_id })
     .returning();
+
+  if (!record) {
+    return NextResponse.json(
+      { error: "Workspace metadata already exists" },
+      { status: 409 },
+    );
+  }
 
   return NextResponse.json({ data: record }, { status: 201 });
 }

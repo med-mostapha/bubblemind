@@ -30,18 +30,25 @@ export const user = pgTable(
 /**
  * Onboarding / business metadata captured during setup.
  */
-export const metadata = pgTable("metadata", {
-  id: text("id")
-    .primaryKey()
-    .default(sql`gen_random_uuid()`),
-  business_name: text("business_name").notNull(),
-  website_url: text("website_url").notNull(),
-  external_links: text("external_links"),
-  user_id: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const metadata = pgTable(
+  "metadata",
+  {
+    id: text("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    // One workspace profile per organization, shared by all its members.
+    organization_id: text("organization_id").notNull(),
+    business_name: text("business_name").notNull(),
+    website_url: text("website_url").notNull(),
+    external_links: text("external_links"),
+    // The user who completed onboarding.
+    user_id: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("metadata_org_idx").on(t.organization_id)],
+);
 /**
  * Canonical knowledge items per workspace.
  * Stores raw content + summarized content for LLM context retrieval.
