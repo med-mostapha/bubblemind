@@ -96,27 +96,13 @@ Input (URL / CSV / Text)
 
 ## 🔑 Environment Variables
 
-```env
-# Database
-DATABASE_URL=
+Copy the example file and fill it in:
 
-# ScaleKit Auth
-SCALEKIT_ENVIRONMENT_URL=
-SCALEKIT_CLIENT_ID=
-SCALEKIT_CLIENT_SECRET=
-SCALEKIT_REDIRECT_URI=
-
-# Session signing (at least 32 chars, e.g. `openssl rand -base64 48`)
-SESSION_SECRET=
-
-# AI
-OPENROUTER_API_KEY=
-OPENROUTER_SUMMARY_MODEL=
-OPENROUTER_ASSISTANT_MODEL=
-
-# Web Scraping
-ZENROWS_API_KEY=
+```bash
+cp .env.example .env
 ```
+
+[`.env.example`](./.env.example) lists every variable, says which ones are required, and explains where to get each key (Neon, ScaleKit, OpenRouter, ZenRows) or how to generate it (`SESSION_SECRET`).
 
 ---
 
