@@ -20,6 +20,8 @@ export default function DashboardPage() {
   );
   const [knowledgeCount, setKnowledgeCount] = useState<number>(0);
   const [conversationCount, setConversationCount] = useState<number>(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const router = useRouter();
 
@@ -30,13 +32,16 @@ export default function DashboardPage() {
         router.push("/api/auth");
         return;
       }
-      const user = await response.json();
+      const user = await response.json().catch(() => null);
       if (!user) {
         router.push("/api/auth");
         return;
       }
 
       const metaResponse = await fetch("/api/metadata/fetch");
+      if (!metaResponse.ok) {
+        throw new Error(`Workspace info failed to load (${metaResponse.status})`);
+      }
       const metaJson = await metaResponse.json();
       const hasMeta = !!metaJson?.exists;
       setIsMetaDataAvailable(hasMeta);
@@ -66,8 +71,32 @@ export default function DashboardPage() {
       }
     };
 
-    bootstrap();
-  }, [router]);
+    bootstrap().catch((err) => {
+      console.error("Dashboard failed to load:", err);
+      setLoadError("We couldn't load your dashboard. Check your connection and try again.");
+    });
+  }, [router, reloadKey]);
+
+  if (loadError) {
+    return (
+      <div className="p-6 md:p-8 md:ml-64 flex flex-col items-start gap-3">
+        <p className="text-sm text-red-500" role="alert">
+          {loadError}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setLoadError(null);
+            setIsMetaDataAvailable(null);
+            setReloadKey((k) => k + 1);
+          }}
+          className="text-sm font-medium px-4 py-2 rounded-lg border dark:border-white/10 border-zinc-200 dark:text-white text-zinc-900 dark:hover:bg-white/5 hover:bg-zinc-50"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   if (isMetaDataAvailable === null) {
     return <DashboardSkeleton />;
