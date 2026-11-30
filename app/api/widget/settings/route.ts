@@ -1,4 +1,5 @@
 import { isAuthorized } from "@/lib/isAuthorized";
+import { validateWidgetSettings } from "@/lib/widgetSettings";
 import { db } from "@/db/client";
 import { chatWidgetSettings } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -23,32 +24,6 @@ const DEFAULT_SETTINGS = {
   opening_message: "Hello 👋\nHow can I help you today?",
   opening_message_enabled: true,
 };
-
-const ALLOWED_FIELDS = [
-  "bubble_position",
-  "bubble_color",
-  "bubble_icon",
-  "bubble_icon_url",
-  "bubble_size",
-  "bubble_animation",
-  "tooltip_text",
-  "window_primary_color",
-  "window_background_color",
-  "window_border_radius",
-  "window_font_family",
-  "window_header_title",
-  "window_header_subtitle",
-  "company_logo_url",
-  "use_logo_as_bubble",
-  "opening_message",
-  "opening_message_enabled",
-] as const;
-
-function sanitizeBody(body: Record<string, unknown>) {
-  return Object.fromEntries(
-    ALLOWED_FIELDS.filter((key) => key in body).map((key) => [key, body[key]]),
-  );
-}
 
 // Bot IDs are public (they ship in every embed snippet), so they must not
 // contain the organization ID.
@@ -110,8 +85,23 @@ export async function POST(req: NextRequest) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const body = (await req.json()) as Record<string, unknown>;
-    const safe = sanitizeBody(body);
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: "Request body must be a JSON object" },
+        { status: 400 },
+      );
+    }
+
+    const { values: safe, errors } = validateWidgetSettings(
+      body as Record<string, unknown>,
+    );
+    if (Object.keys(errors).length > 0) {
+      return NextResponse.json(
+        { error: "Invalid widget settings", fields: errors },
+        { status: 400 },
+      );
+    }
 
     const existing = await db
       .select()

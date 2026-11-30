@@ -26,6 +26,21 @@
         company_logo_url: ""
       };
 
+      // Config values come from the API: never inject them as HTML or raw CSS.
+      function setIcon(el, c) {
+        el.textContent = (c && c.bubble_icon) || defaultConfig.bubble_icon;
+      }
+
+      function isSafeUrl(value) {
+        if (!value || typeof value !== "string") return false;
+        try {
+          var u = new URL(value, window.location.href);
+          return u.protocol === "https:" || u.protocol === "http:";
+        } catch (e) {
+          return false;
+        }
+      }
+
       function buildLoadingBubble() {
         var bubble = document.createElement("button");
         bubble.setAttribute("type", "button");
@@ -52,6 +67,7 @@
         bubble.setAttribute("type", "button");
         bubble.setAttribute("aria-label", "Open chat");
         var logoUrl = c.company_logo_url || c.bubble_icon_url || "";
+        if (!isSafeUrl(logoUrl)) logoUrl = "";
         var useLogoAsBubble = c.use_logo_as_bubble !== "false";
         if (logoUrl && useLogoAsBubble) {
           bubble.style.cssText =
@@ -63,23 +79,24 @@
           img.onerror = function () {
             bubble.style.background = bg;
             bubble.style.border = "none";
-            bubble.innerHTML = c.bubble_icon || defaultConfig.bubble_icon;
+            setIcon(bubble, c);
           };
           bubble.appendChild(img);
         } else {
           bubble.style.cssText =
-            "width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;background:" + bg + ";color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,0.15);transition:transform 0.2s ease, box-shadow 0.2s ease;overflow:hidden;";
+            "width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,0.15);transition:transform 0.2s ease, box-shadow 0.2s ease;overflow:hidden;";
+          bubble.style.background = bg;
           if (logoUrl) {
             var smallImg = document.createElement("img");
             smallImg.src = logoUrl;
             smallImg.alt = "Chat";
             smallImg.style.cssText = "width:24px;height:24px;object-fit:cover;border-radius:50%;";
             smallImg.onerror = function () {
-              bubble.innerHTML = c.bubble_icon || defaultConfig.bubble_icon;
+              setIcon(bubble, c);
             };
             bubble.appendChild(smallImg);
           } else {
-            bubble.innerHTML = c.bubble_icon || defaultConfig.bubble_icon;
+            setIcon(bubble, c);
           }
         }
         bubble.onmouseover = function () {
