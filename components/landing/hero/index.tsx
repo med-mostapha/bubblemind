@@ -1,4 +1,3 @@
-import Link from "next/link";
 import React from "react";
 
 function Hero() {
@@ -25,11 +24,11 @@ function Hero() {
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-2">
           <div className="flex flex-col sm:flex-row items-center gap-4 animate-float w-full sm:w-auto">
-            <Link href="/api/auth" className="w-full sm:w-auto">
+            <a href="/api/auth" className="w-full sm:w-auto">
               <button className="w-full px-8 py-3 bg-white text-black font-medium rounded-full hover:bg-zinc-100 transition-colors">
                 Start for Free
               </button>
-            </Link>
+            </a>
             <button className="w-full sm:w-auto px-8 py-3 border border-white/20 text-white font-medium rounded-full hover:bg-white/5 transition-colors">
               View Demo
             </button>

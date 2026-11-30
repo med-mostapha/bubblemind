@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { MessageSquare, ChevronRight } from "lucide-react";
 
@@ -49,7 +48,6 @@ function formatDate(iso: string) {
 }
 
 export default function ConversationsPage() {
-  const router = useRouter();
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -83,13 +81,13 @@ export default function ConversationsPage() {
     const check = async () => {
       const r = await fetch("/api/auth/check");
       if (!r.ok) {
-        router.push("/api/auth");
+        window.location.assign("/api/auth");
         return;
       }
       fetchConversations();
     };
     check();
-  }, [router, fetchConversations]);
+  }, [fetchConversations]);
 
   useEffect(() => {
     if (!selectedId) return;

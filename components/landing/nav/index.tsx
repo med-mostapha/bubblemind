@@ -36,11 +36,11 @@ function Navbar() {
             Contact
           </Link>
           {!user ? (
-            <Link href="/api/auth" className="ml-4">
+            <a href="/api/auth" className="ml-4">
               <button className="bg-black text-white px-5 py-2 rounded-lg font-semibold shadow hover:bg-gray-900 transition">
                 Sign In
               </button>
-            </Link>
+            </a>
           ) : (
             <Link href="/dashboard" className="ml-4">
               <button className="bg-gray-100 text-black px-5 py-2 rounded-lg font-semibold shadow hover:bg-gray-200 transition">
@@ -76,11 +76,11 @@ function Navbar() {
         <div className="absolute top-20 left-0 w-full bg-white rounded-b-2xl shadow-lg border-t border-gray-200 z-40">
           <div className="px-4 py-4 flex flex-col gap-2 items-center">
             {!user ? (
-              <Link href="/api/auth" className="w-full text-center mb-2">
+              <a href="/api/auth" className="w-full text-center mb-2">
                 <button className="bg-black text-white px-5 py-2 rounded-lg font-semibold shadow hover:bg-gray-900 transition w-full">
                   Sign In
                 </button>
-              </Link>
+              </a>
             ) : (
               <Link href="/dashboard" className="w-full text-center mb-2">
                 <button className="bg-gray-100 text-black px-5 py-2 rounded-lg font-semibold shadow hover:bg-gray-200 transition w-full">

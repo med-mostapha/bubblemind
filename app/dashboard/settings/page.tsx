@@ -3,7 +3,6 @@
 import Initialform from "@/components/dashboard/initialform";
 import { SettingsSkeleton } from "@/components/dashboard/skeletons";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 interface WorkspaceMetadata {
@@ -21,14 +20,13 @@ export default function SettingsPage() {
   );
   const [botId, setBotId] = useState<string>("Generating...");
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
 
   useEffect(() => {
     const bootstrap = async () => {
       try {
         const authRes = await fetch("/api/auth/check");
         if (!authRes.ok) {
-          router.push("/api/auth");
+          window.location.assign("/api/auth");
           return;
         }
 
@@ -52,7 +50,7 @@ export default function SettingsPage() {
       }
     };
     bootstrap();
-  }, [router]);
+  }, []);
 
   if (isMetaDataAvailable === null) {
     return <SettingsSkeleton />;

@@ -2,7 +2,6 @@
 
 import Initialform from "@/components/dashboard/initialform";
 import ChatWidgetSettingsPanel from "@/components/dashboard/widget/ChatWidgetSettingsPanel";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { WidgetSkeleton } from "@/components/dashboard/skeletons";
 import type { ChatWidgetSettings } from "@/components/dashboard/widget/ChatWidgetSettingsPanel";
@@ -79,14 +78,13 @@ export default function WidgetDashboardPage() {
     | { state: "error"; message: string }
   >({ state: "idle" });
   const isFirstLoad = useRef(true);
-  const router = useRouter();
 
   useEffect(() => {
     const bootstrap = async () => {
       try {
         const authRes = await fetch("/api/auth/check");
         if (!authRes.ok) {
-          router.push("/api/auth");
+          window.location.assign("/api/auth");
           return;
         }
 
@@ -110,7 +108,7 @@ export default function WidgetDashboardPage() {
       }
     };
     bootstrap();
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     if (!widgetSettings) return;

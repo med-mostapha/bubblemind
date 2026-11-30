@@ -2,7 +2,6 @@
 
 import Initialform from "@/components/dashboard/initialform";
 import { DashboardSkeleton } from "@/components/dashboard/skeletons";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 interface WorkspaceMetadata {
@@ -23,18 +22,16 @@ export default function DashboardPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const router = useRouter();
-
   useEffect(() => {
     const bootstrap = async () => {
       const response = await fetch("/api/auth/check");
       if (!response.ok) {
-        router.push("/api/auth");
+        window.location.assign("/api/auth");
         return;
       }
       const user = await response.json().catch(() => null);
       if (!user) {
-        router.push("/api/auth");
+        window.location.assign("/api/auth");
         return;
       }
 
@@ -75,7 +72,7 @@ export default function DashboardPage() {
       console.error("Dashboard failed to load:", err);
       setLoadError("We couldn't load your dashboard. Check your connection and try again.");
     });
-  }, [router, reloadKey]);
+  }, [reloadKey]);
 
   if (loadError) {
     return (
