@@ -3,8 +3,7 @@ import { summarizeMarkdown } from "@/lib/openAI";
 import { db } from "@/db/client";
 import { knowledgeItems } from "@/db/schema";
 import { NextRequest, NextResponse } from "next/server";
-
-const MAX_CONTENT_CHARS = 50_000;
+import { MAX_CONTENT_CHARS, truncate } from "@/lib/knowledgeLimits";
 
 function isValidUrl(value: string): boolean {
   try {
@@ -63,7 +62,14 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const scrapedMarkdown = await res.text();
+      // Pages can be huge: keep only what we store and summarize.
+      const scrapedMarkdown = truncate(await res.text(), MAX_CONTENT_CHARS);
+      if (!scrapedMarkdown.trim()) {
+        return NextResponse.json(
+          { error: "The website returned no readable content" },
+          { status: 422 },
+        );
+      }
       const summarized = await summarizeMarkdown(scrapedMarkdown);
 
       const [inserted] = await db

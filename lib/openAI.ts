@@ -1,3 +1,5 @@
+import { MAX_SUMMARY_INPUT_CHARS, truncate } from "./knowledgeLimits";
+
 interface OpenRouterMessage {
   role: "system" | "user" | "assistant";
   content: string;
@@ -74,7 +76,7 @@ The result will be stored as long-term context for a chatbot.
 
     const content = await callOpenRouter(SUMMARY_MODEL, [
       { role: "system", content: systemPrompt },
-      { role: "user", content: markdown },
+      { role: "user", content: truncate(markdown, MAX_SUMMARY_INPUT_CHARS) },
     ]);
 
     return content;

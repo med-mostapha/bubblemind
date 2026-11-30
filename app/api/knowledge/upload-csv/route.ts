@@ -3,6 +3,20 @@ import { summarizeMarkdown } from "@/lib/openAI";
 import { db } from "@/db/client";
 import { knowledgeItems } from "@/db/schema";
 import { NextRequest, NextResponse } from "next/server";
+import {
+  MAX_CONTENT_CHARS,
+  MAX_UPLOAD_BYTES,
+  truncate,
+} from "@/lib/knowledgeLimits";
+
+const CSV_MIME_TYPES = new Set([
+  "text/csv",
+  "application/csv",
+  "text/plain",
+  // Windows reports .csv files with this type.
+  "application/vnd.ms-excel",
+  "",
+]);
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,12 +43,32 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const file = formData.get("file") as File | null;
-    if (!file) {
+    const file = formData.get("file");
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
     }
 
-    const fileContent = await file.text();
+    if (
+      !file.name.toLowerCase().endsWith(".csv") ||
+      !CSV_MIME_TYPES.has(file.type)
+    ) {
+      return NextResponse.json(
+        { error: "Only .csv files are supported" },
+        { status: 400 },
+      );
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: `File must be at most ${MAX_UPLOAD_BYTES / 1024 / 1024} MB` },
+        { status: 413 },
+      );
+    }
+
+    const fileContent = truncate(await file.text(), MAX_CONTENT_CHARS);
+    if (!fileContent.trim()) {
+      return NextResponse.json({ error: "The file is empty" }, { status: 400 });
+    }
 
     // Let the LLM compress the CSV content into a dense, support-oriented summary.
     const summarized = await summarizeMarkdown(fileContent);
