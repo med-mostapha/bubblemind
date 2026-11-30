@@ -89,7 +89,11 @@ export const messages = pgTable(
     content: text("content").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("msg_conv_idx").on(t.conversation_id)],
+  (t) => [
+    index("msg_conv_idx").on(t.conversation_id),
+    // Used by the per-organization chat rate limit.
+    index("msg_org_created_idx").on(t.organization_id, t.createdAt),
+  ],
 );
 /**
  * Per-workspace basic chat widget customization (legacy).

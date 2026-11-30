@@ -9,7 +9,8 @@ import {
   user as User,
 } from "@/db/schema";
 import { generateSupportAnswer } from "@/lib/openAI";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, gt } from "drizzle-orm";
+import { createRateLimiter, getClientIp } from "@/lib/rateLimit";
 import { NextRequest, NextResponse } from "next/server";
 
 type PostBody = {
@@ -19,6 +20,20 @@ type PostBody = {
 };
 
 const MAX_CONTEXT_CHARS = 8000;
+const MAX_MESSAGE_CHARS = 2000;
+
+// Per IP: 20 messages per minute (best-effort, per server instance).
+const ipLimiter = createRateLimiter({ limit: 20, windowMs: 60_000 });
+// Per organization: 60 messages per minute, counted in the DB so it holds
+// across instances.
+const ORG_LIMIT_PER_MINUTE = 60;
+
+function tooManyRequests(retryAfterSec: number) {
+  return NextResponse.json(
+    { error: "Too many messages. Please wait a moment and try again." },
+    { status: 429, headers: { "Retry-After": String(retryAfterSec) } },
+  );
+}
 
 function trimContext(context: string, maxChars: number): string {
   if (context.length <= maxChars) return context;
@@ -29,12 +44,22 @@ function trimContext(context: string, maxChars: number): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as PostBody;
-    const { conversationId, message, botId } = body;
+    const ipCheck = ipLimiter(getClientIp(req));
+    if (!ipCheck.ok) return tooManyRequests(ipCheck.retryAfterSec);
 
-    if (!message || !message.trim()) {
+    const body = (await req.json().catch(() => null)) as PostBody | null;
+    const { conversationId, message, botId } = body ?? {};
+
+    if (typeof message !== "string" || !message.trim()) {
       return NextResponse.json(
         { error: "Message is required" },
+        { status: 400 },
+      );
+    }
+
+    if (message.length > MAX_MESSAGE_CHARS) {
+      return NextResponse.json(
+        { error: `Message must be at most ${MAX_MESSAGE_CHARS} characters` },
         { status: 400 },
       );
     }
@@ -46,7 +71,7 @@ export async function POST(req: NextRequest) {
     if (session) {
       organizationId = session.organization_id;
       userEmail = session.email;
-    } else if (botId?.trim()) {
+    } else if (typeof botId === "string" && botId.trim()) {
       const [widgetRow] = await db
         .select()
         .from(chatWidgetSettings)
@@ -58,6 +83,20 @@ export async function POST(req: NextRequest) {
       organizationId = widgetRow.project_id;
     } else {
       return new Response("Unauthorized", { status: 401 });
+    }
+
+    const [recent] = await db
+      .select({ value: count() })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.organization_id, organizationId),
+          eq(messages.role, "user"),
+          gt(messages.createdAt, new Date(Date.now() - 60_000)),
+        ),
+      );
+    if ((recent?.value ?? 0) >= ORG_LIMIT_PER_MINUTE) {
+      return tooManyRequests(60);
     }
 
     let convId = conversationId;
