@@ -36,30 +36,30 @@ This is the checklist for fixing every issue in [`review.md`](./review.md). The 
 
 ## 🟠 High
 
-- [ ] **H1 — Re-enable the OAuth state check**
+- [x] **H1 — Re-enable the OAuth state check** — `edc2a60`
   1. Uncomment and restore the `state` vs `sk_state` comparison in the callback.
   2. Delete `sk_state` on both success and failure.
   3. Check: changing the `state` param returns 400, and a normal login works.
 
-- [ ] **H2 — Remove the XSS from `widget.js` and validate settings values**
+- [x] **H2 — Remove the XSS from `widget.js` and validate settings values** — `50a8662`
   1. In `public/widget.js`, replace every `innerHTML = …` with `textContent = …`.
   2. Set `bubble.style.background = bg` instead of concatenating it into `cssText`.
   3. In `widget/settings` POST, validate values: colors `^#[0-9a-fA-F]{3,8}$`, URLs `https:` only, radius `^\d{1,2}px$`, position and size from an enum, and text capped at about 200 characters (opening message about 500).
   4. Check: saving `bubble_icon: "<img src=x onerror=alert(1)>"` either gets rejected or renders as plain text.
 
-- [ ] **H3 — Limit the public chat endpoint**
+- [x] **H3 — Limit the public chat endpoint** — `c434019` (in-memory per-IP + DB per-org limit; migration 0011)
   1. Reject messages over 2,000 characters with a 400.
   2. Add rate limiting per IP and per bot, for example with Upstash Ratelimit or a small DB/in-memory token bucket.
   3. Optional: add a per-bot allowed-origins setting and check the `Origin` header.
   4. Check: a burst of requests gets 429s.
 
-- [ ] **H4 — Limit ingestion size**
+- [x] **H4 — Limit ingestion size** — `4a8c43e`
   1. `upload-csv`: reject files over about 2 MB and anything that isn't `.csv` / `text/csv`.
   2. `knowledge/add` (website): truncate the scraped markdown to `MAX_CONTENT_CHARS` before summarizing, or chunk it and summarize each chunk.
   3. Move the shared limits into a single constant.
   4. Check: a huge file returns a 400, not a 500.
 
-- [ ] **H5 — One widget settings row per org**
+- [x] **H5 — One widget settings row per org** — `3b567ae` (migration 0012)
   1. Write a migration: dedupe `chat_widget_settings` (keep the newest row per `project_id`), then add a unique index on `project_id`.
   2. Update `db/schema.ts` to use `uniqueIndex`.
   3. In the GET and POST handlers, replace check-then-insert with `insert … onConflictDoNothing()` / `onConflictDoUpdate()`.
@@ -104,6 +104,11 @@ This is the checklist for fixing every issue in [`review.md`](./review.md). The 
   1. Add try/catch and validate the body (non-empty strings, valid URL).
   2. Add a unique constraint (together with M2) and handle `onConflict`.
   3. Return JSON `{ error }` everywhere.
+
+- [ ] **M9 — Make migrations run on a fresh database**
+  1. In `drizzle/0007_cheerful_spot.sql`, add `USING "<col>"::<type>` to every `SET DATA TYPE` statement (boolean and timestamp columns).
+  2. This is safe for databases that already applied 0007, because the drizzle migrator doesn't re-run or re-hash applied migrations.
+  3. Check: on an empty Postgres, `pnpm db:migrate` applies 0000 through the latest migration.
 
 ---
 

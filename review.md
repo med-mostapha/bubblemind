@@ -109,6 +109,13 @@ Findings are ordered from most to least severe. Each one has an ID, which `todos
 - **Problem:** There is no try/catch, so invalid JSON or a DB error becomes an unhandled 500. The route checks for a row and then inserts one, with no unique `user_id` (or org) constraint, so a double submit can create two rows.
 - **Fix:** Add try/catch, a unique constraint, and `onConflict` handling. Return JSON errors in the same `{ error }` shape the client expects.
 
+### M9 — Migrations can't be applied to a fresh database
+*(Found while verifying H5.)*
+- **Where:** `drizzle/0007_cheerful_spot.sql`
+- **Problem:** The migration changes text columns to `boolean` and `timestamp` without a `USING` clause. Postgres refuses with `column "bubble_animation" cannot be cast automatically to type boolean`, so `pnpm db:migrate` on an empty database stops at 0007. The existing database was probably created with `db:push`.
+- **Impact:** You can't create a new environment (staging, a teammate, CI) from the migrations.
+- **Fix:** Add `USING "<col>"::<type>` to each `SET DATA TYPE` statement in 0007.
+
 ---
 
 ## 🟢 Low
@@ -194,8 +201,8 @@ Findings are ordered from most to least severe. Each one has an ID, which `todos
 |---|---|---|
 | 🔴 Critical | 3 | C1–C3 |
 | 🟠 High | 5 | H1–H5 |
-| 🟡 Medium | 8 | M1–M8 |
+| 🟡 Medium | 9 | M1–M9 |
 | 🟢 Low | 15 | L1–L15 |
-| **Total** | **31** | |
+| **Total** | **32** | |
 
 **Fix first:** C1, C2 and H2 together let anyone take over any organization and inject scripts into its customers' websites. C3 means chat is broken for every logged-in user.
