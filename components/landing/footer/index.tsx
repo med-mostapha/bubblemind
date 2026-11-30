@@ -68,7 +68,7 @@ const Footer = () => {
           <div className="flex justify-end items-end">
             <div className="text-right">
               <div className="text-2xl font-black italic text-white tracking-tighter">
-                MRT.AI
+                MINDORA
               </div>
               <div className="text-[9px] text-gray-600 font-mono mt-1">
                 EST. 2024 • NOUAKCHOTT

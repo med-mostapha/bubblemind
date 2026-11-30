@@ -229,7 +229,7 @@ export default function HighVisibilityOnboarding() {
 
       <div className="fixed bottom-12 flex flex-col items-center gap-4 opacity-10">
         <div className="text-[10px] font-bold tracking-[0.5em] text-white uppercase">
-          MRT.AI • SECURE PROTOCOL
+          MINDORA • SECURE PROTOCOL
         </div>
       </div>
     </main>

@@ -10,7 +10,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Realtime Clients Support - Human-friendly AI",
+  title: "MINDORA - Human-friendly AI",
   description:
     "Instantly resolve customer questions with an assistant that reads your docs and speaks with empathy.",
 };

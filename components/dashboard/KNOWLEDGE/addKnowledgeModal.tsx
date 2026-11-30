@@ -124,7 +124,7 @@ export default function SovereignKnowledgeModal({
             </div>
 
             <div className="text-[9px] font-mono dark:text-zinc-700 text-zinc-400 uppercase tracking-tight">
-              MRT.AI PROTOCOL v4.0.2
+              MINDORA PROTOCOL v4.0.2
             </div>
           </div>
 
