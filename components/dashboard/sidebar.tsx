@@ -8,7 +8,6 @@ import {
   BookOpen,
   LayoutDashboard,
   MessageSquare,
-  Plus,
   SquareGanttChart,
   Settings,
 } from "lucide-react";
@@ -64,23 +63,6 @@ function Sidebar() {
 
   return (
     <aside className="w-64 dark:bg-black bg-white border-r dark:border-white/5 border-zinc-200 flex flex-col h-screen fixed left-0 top-0 z-40 md:flex selection:bg-emerald-500/30 transition-colors duration-200">
-      {/* NEW INSTANCE BUTTON */}
-      <div className="p-3">
-        <button className="w-full flex items-center justify-between px-3 py-3 rounded-lg border dark:border-white/10 border-zinc-200 dark:hover:bg-white/5 hover:bg-zinc-50 transition-all group duration-300">
-          <div className="flex items-center gap-3">
-            <div className="bg-black dark:bg-white text-white dark:text-black rounded-full p-0.5">
-              <Plus className="w-4 h-4" />
-            </div>
-            <span className="text-sm font-medium dark:text-white/90 text-zinc-700 group-hover:text-zinc-900 dark:group-hover:text-white">
-              New Instance
-            </span>
-          </div>
-          <span className="text-[10px] font-mono dark:text-white/20 text-zinc-400 dark:group-hover:text-white/40 group-hover:text-zinc-600">
-            ⌘N
-          </span>
-        </button>
-      </div>
-
       {/* NAVIGATION */}
       <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto scrollbar-hide">
         <div className="px-3 py-4">
@@ -117,7 +99,6 @@ function Sidebar() {
         })}
       </nav>
 
-      {/* FOOTER */}
       {/* FOOTER */}
       <div className="p-3 border-t dark:border-white/5 border-zinc-200">
         {/* User info */}
