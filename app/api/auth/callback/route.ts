@@ -4,7 +4,14 @@ import { user as User } from "@/db/schema";
 import { db } from "@/db/client";
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
+import { timingSafeEqual } from "crypto";
 import { SESSION_COOKIE, SESSION_MAX_AGE, signSession } from "@/lib/session";
+
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
+}
 
 function extractOrganizationId(claims: Record<string, unknown>): string | null {
   if (typeof claims.organization_id === "string") return claims.organization_id;
@@ -20,17 +27,18 @@ export async function GET(req: NextRequest) {
   const error = searchParams.get("error");
   const error_description = searchParams.get("error_description");
 
-  // const state = searchParams.get("state");
-  // const cookieStore = await cookies();
-  // const savedState = cookieStore.get("sk_state")?.value;
+  // CSRF protection: the state we set in /api/auth must come back unchanged.
+  // The state cookie is single-use, so delete it whatever the outcome.
+  const state = searchParams.get("state");
+  const cookieStore = await cookies();
+  const savedState = cookieStore.get("sk_state")?.value;
+  cookieStore.delete("sk_state");
 
-  // if (!state || !savedState || state !== savedState) {
-  //   return new Response("Authentication failed: Invalid state parameter", {
-  //     status: 400,
-  //   });
-  // }
-
-  // cookieStore.delete("sk_state");
+  if (!state || !savedState || !safeEqual(state, savedState)) {
+    return new Response("Authentication failed: Invalid state parameter", {
+      status: 400,
+    });
+  }
 
   if (error) {
     console.error("Authentication error:", error, error_description);
