@@ -114,35 +114,41 @@ This is the checklist for fixing every issue in [`review.md`](./review.md). The 
 
 ## 🟢 Low
 
-- [ ] **L1** — Clamp `page` and `limit` in `api/conversations` and fall back to the defaults on NaN.
-- [ ] **L2** — Change `Number(row?.count) ?? 0` to `Number(row?.count ?? 0)`.
-- [ ] **L3** — Remove `details: error.message` from the 500 responses in the chat and knowledge routes.
-- [ ] **L4** — Redirect logged-out users on the server in `app/dashboard/layout.tsx` (`redirect("/api/auth")`), and remove the duplicated client-side checks.
-- [ ] **L5** — Add `signal: AbortSignal.timeout(30_000)` to the OpenRouter and ZenRows fetches.
-- [ ] **L6** — Validate each onboarding step (required fields, URL format) and read `data.error` on failure.
-- [ ] **L7** — Compute `embedOrigin` after mount in the widget page to avoid the hydration mismatch.
-- [ ] **L8** — Load the Unicorn Studio script only on the landing page (`app/page.tsx`) and add SRI.
-- [ ] **L9** — Delete the root `index.html`, or move it to `examples/` with a placeholder bot ID.
-- [ ] **L10** — Commit `pnpm-lock.yaml` (and confirm `package-lock.json` should be removed). Add `dotenv` as a devDep, remove `openai`, and move `drizzle-kit` to devDeps.
-- [ ] **L11** — Delete `ChatWidgetSettingsModal.tsx`, and implement or hide the sidebar "New Instance" button.
-- [ ] **L12** — Fix the 5 `react-hooks/set-state-in-effect` lint errors and clean up the warnings.
-- [ ] **L13** — Add an inline `<head>` script that applies the saved theme before the page paints.
+- [x] **L1** — `6539c37`: Clamp `page` and `limit` in `api/conversations` and fall back to the defaults on NaN.
+- [x] **L2** — `4c0334c`: Change `Number(row?.count) ?? 0` to `Number(row?.count ?? 0)`.
+- [x] **L3** — `edf4573`: Remove `details: error.message` from the 500 responses in the chat and knowledge routes.
+- [x] **L4** — `386fb07` (client checks kept as a fallback for sessions that expire mid-visit): Redirect logged-out users on the server in `app/dashboard/layout.tsx` (`redirect("/api/auth")`), and remove the duplicated client-side checks.
+- [x] **L5** — `141c963`: Add `signal: AbortSignal.timeout(30_000)` to the OpenRouter and ZenRows fetches.
+- [x] **L6** — `e872da2`: Validate each onboarding step (required fields, URL format) and read `data.error` on failure.
+- [x] **L7** — not a bug, no change (the snippet is never server-rendered): Compute `embedOrigin` after mount in the widget page to avoid the hydration mismatch.
+- [x] **L8** — `ed61112` (the script was unused, so it was removed instead): Load the Unicorn Studio script only on the landing page (`app/page.tsx`) and add SRI.
+- [x] **L9** — `aa50895` (moved to `examples/embed-test.html`): Delete the root `index.html`, or move it to `examples/` with a placeholder bot ID.
+- [x] **L10** — `85b0339` (lockfile in `284f4ae`): Commit `pnpm-lock.yaml` (and confirm `package-lock.json` should be removed). Add `dotenv` as a devDep, remove `openai`, and move `drizzle-kit` to devDeps.
+- [x] **L11** — `a538f1f`: Delete `ChatWidgetSettingsModal.tsx`, and implement or hide the sidebar "New Instance" button.
+- [x] **L12** — `2ed9499` (lint is now 0 errors, 0 warnings): Fix the 5 `react-hooks/set-state-in-effect` lint errors and clean up the warnings.
+- [x] **L13** — `c3467b3`: Add an inline `<head>` script that applies the saved theme before the page paints.
 - [x] **L14** — (done in `284f4ae`) Give `isAuthorized` a typed return value and use `server-only` (done together with C1).
-- [ ] **L15** — Upsert the user in the auth callback so `organization_id` and `name` stay current.
+- [x] **L15** — `19efe65`: Upsert the user in the auth callback so `organization_id` and `name` stay current.
+- [x] **L16** — `481b4b4`: Fall back to the default widget look when the public config fails to load.
 
 ---
 
 ## ✅ Final verification (after all items)
 
-- [ ] `pnpm lint` has 0 errors.
-- [ ] `npx tsc --noEmit` passes.
-- [ ] `pnpm build` succeeds.
-- [ ] Migrations generated (`pnpm db:generate`) and applied (`pnpm db:migrate`) on a dev branch database.
-- [ ] Manual checks:
-  - [ ] A forged `user_session` cookie gets a 401.
-  - [ ] Login and logout work.
-  - [ ] An OAuth callback with a bad `state` gets a 400.
-  - [ ] Widget chat works both logged in and logged out, and keeps context across turns.
-  - [ ] `public-config` doesn't return `project_id`.
-  - [ ] Widget settings (position, size, logo toggle) show up on an embedded test page.
-  - [ ] An HTML payload in `bubble_icon` gets rejected or shows as plain text.
+Checked on `fix/low`, which includes every fix:
+
+- [x] `pnpm lint` reports 0 errors and 0 warnings.
+- [x] `npx tsc --noEmit` passes.
+- [x] `pnpm build` succeeds (with placeholder env values).
+- [x] `drizzle-kit generate` reports no schema drift, and all 14 migrations apply to an empty Postgres 16 database.
+- [ ] **You need to run:** `pnpm db:migrate` against a Neon dev branch, then production (adds migrations 0011–0013).
+- [ ] **You need to run:** `scripts/rotate-bot-ids.sql` once, then update the embed snippets (C2).
+- [ ] **You need to set:** `SESSION_SECRET` in `.env` and in Vercel. Every user will have to log in again.
+- Manual checks:
+  - [x] A forged `user_session` cookie gets a 401, and a signed one gets a 200.
+  - [ ] Real login and logout through ScaleKit (needs real credentials).
+  - [x] An OAuth callback with a bad `state` gets a 400.
+  - [ ] Widget chat with a real database and LLM, logged in and logged out, across several turns. History, retrieval and prompt building were unit-tested with a mocked LLM.
+  - [x] `public-config` only returns allow-listed fields (unit-tested; needs a real database to check end to end).
+  - [x] Widget settings (position, size, animation, tooltip, logo toggle) take effect in `widget.js` (tested with a fake DOM; check visually on `examples/embed-test.html`).
+  - [x] An HTML payload in `bubble_icon` gets rejected by the API and shows as plain text in `widget.js`.

@@ -150,7 +150,8 @@ Findings are ordered from most to least severe. Each one has an ID, which `todos
 - **Problem:** Fields can be empty and the URL is never validated, so the user only learns at the last step. The form reads `data.message`, but the API sends `error` or plain text, so the user always sees the generic message.
 - **Fix:** Validate each step and read `data.error`.
 
-### L7 — Hydration mismatch in the embed snippet
+### L7 — Hydration mismatch in the embed snippet — ⚪ not a bug (verified)
+> **Update:** On checking, the page always renders the loading skeleton on the server, and the snippet only renders on the client after data loads. The server HTML contains no snippet, so no mismatch can happen. No change was made.
 - **Where:** `app/dashboard/widget/page.tsx:72-74`
 - **Problem:** `window.location.origin` is read inside the `useState` initializer. The server renders `https://your-domain.com` but the client renders the real origin, which causes a hydration warning.
 - **Fix:** Set the origin in an effect, or use `useSyncExternalStore`.
@@ -193,6 +194,12 @@ Findings are ordered from most to least severe. Each one has an ID, which `todos
 - **Problem:** On a later login, if the token's org has changed, the DB row keeps the old `organization_id` while the cookie uses the new one.
 - **Fix:** Upsert the user (`onConflictDoUpdate` on email) with the current org and name.
 
+### L16 — The widget shows the loading skeleton forever if its config fails
+*(Found while verifying L12.)*
+- **Where:** `app/widget/embed/page.tsx:102-108`
+- **Problem:** If `/api/widget/public-config` returns an error or the network fails, `config` stays `null`, so the page never leaves its loading state.
+- **Fix:** Fall back to the default widget look.
+
 ---
 
 ## Summary
@@ -202,7 +209,7 @@ Findings are ordered from most to least severe. Each one has an ID, which `todos
 | 🔴 Critical | 3 | C1–C3 |
 | 🟠 High | 5 | H1–H5 |
 | 🟡 Medium | 9 | M1–M9 |
-| 🟢 Low | 15 | L1–L15 |
-| **Total** | **32** | |
+| 🟢 Low | 16 | L1–L16 (L7 turned out not to be a bug) |
+| **Total** | **33** | |
 
 **Fix first:** C1, C2 and H2 together let anyone take over any organization and inject scripts into its customers' websites. C3 means chat is broken for every logged-in user.
