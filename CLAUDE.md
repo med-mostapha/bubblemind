@@ -50,7 +50,7 @@ dashboard shows the owner a banner asking them to add a key.
   (`getAiAccess`, atomic `reserveFreeCall`, `getUsage`). `lib/openAI.ts` takes
   an `apiKey`. Chat returns the polite reply when the quota is reached. Adding
   knowledge returns 429 with a message.
-- [ ] **4. API for the organization's key.** `app/api/ai-key/route.ts`:
+- [x] **4. API for the organization's key.** `app/api/ai-key/route.ts`:
   GET (status + usage, never the key), PUT (check with OpenRouter, encrypt,
   save), DELETE.
 - [ ] **5. Dashboard UI.** "AI key" section in Settings with usage; banner when
