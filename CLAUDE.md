@@ -40,7 +40,7 @@ key, website visitors get a polite "assistant unavailable" reply, and the
 dashboard shows the owner a banner asking them to add a key.
 
 - [x] **0. Plan in `CLAUDE.md`.**
-- [ ] **1. Encryption helper.** `lib/secretBox.ts`: AES-256-GCM
+- [x] **1. Encryption helper.** `lib/secretBox.ts`: AES-256-GCM
   `encryptSecret` / `decryptSecret` using a new `AI_KEYS_ENCRYPTION_KEY`
   (32 bytes, base64). Document it in `.env.example`.
 - [ ] **2. Database tables.** `organization_ai_settings` (encrypted key +
