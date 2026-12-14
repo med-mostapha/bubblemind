@@ -59,9 +59,11 @@ dashboard shows the owner a banner asking them to add a key.
   an empty DB. The user then runs `pnpm db:migrate` and adds
   `AI_KEYS_ENCRYPTION_KEY` to `.env`.
 
-Still to do by the user: run `pnpm db:migrate` (migration 0014), add
-`AI_KEYS_ENCRYPTION_KEY` to `.env` (and to Vercel), restart `pnpm dev`, then
-test chat, saving an own key in Settings, and the quota banner. Settings
-key save/GET/DELETE against Neon is verified only after that migration.
+Tested locally on Neon (2026-12-14): migration 0014 applied, chat on the
+free plan counts 1 call, saving an own key stores it encrypted, and chat
+with the saved key doesn't count. Still to do for production: add
+`AI_KEYS_ENCRYPTION_KEY` in Vercel and run `pnpm db:migrate` on the
+production database. Not yet seen in the browser: the quota banner (shows
+from 160/200 calls).
 
 Out of scope for now: choosing a model per organization, paid plans/billing.
