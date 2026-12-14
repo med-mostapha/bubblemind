@@ -43,7 +43,7 @@ dashboard shows the owner a banner asking them to add a key.
 - [x] **1. Encryption helper.** `lib/secretBox.ts`: AES-256-GCM
   `encryptSecret` / `decryptSecret` using a new `AI_KEYS_ENCRYPTION_KEY`
   (32 bytes, base64). Document it in `.env.example`.
-- [ ] **2. Database tables.** `organization_ai_settings` (encrypted key +
+- [x] **2. Database tables.** `organization_ai_settings` (encrypted key +
   last 4 characters per organization) and `ai_usage` (count per organization
   per `YYYY-MM` month). Migration `0014`.
 - [ ] **3. Use the right key + enforce the quota.** `lib/aiAccess.ts`

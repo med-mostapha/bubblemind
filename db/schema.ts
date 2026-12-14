@@ -3,6 +3,7 @@ import {
   pgTable,
   text,
   boolean,
+  integer,
   timestamp,
   index,
   uniqueIndex,
@@ -156,4 +157,37 @@ export const chatWidgetSettings = pgTable(
   },
   // One settings row (and one bot_id) per organization.
   (t) => [uniqueIndex("widget_project_idx").on(t.project_id)],
+);
+
+/**
+ * An organization's own OpenRouter key (encrypted with lib/secretBox.ts).
+ * When present it is used instead of the platform key, with no quota.
+ */
+export const organizationAiSettings = pgTable(
+  "organization_ai_settings",
+  {
+    id: text("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    organization_id: text("organization_id").notNull(),
+    api_key_encrypted: text("api_key_encrypted").notNull(),
+    api_key_last4: text("api_key_last4").notNull(),
+    updated_at: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("org_ai_settings_org_idx").on(t.organization_id)],
+);
+
+/**
+ * AI calls made on the platform key, per organization per month
+ * (period = "YYYY-MM" in UTC). Used for the free monthly quota.
+ */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    organization_id: text("organization_id").notNull(),
+    period: text("period").notNull(),
+    count: integer("count").notNull().default(0),
+    updated_at: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("ai_usage_org_period_idx").on(t.organization_id, t.period)],
 );
