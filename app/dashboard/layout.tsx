@@ -1,4 +1,5 @@
 import Sidebar from "@/components/dashboard/sidebar";
+import AiQuotaBanner from "@/components/dashboard/ai/AiQuotaBanner";
 import { isAuthorized } from "@/lib/isAuthorized";
 import { redirect } from "next/navigation";
 import React from "react";
@@ -18,7 +19,8 @@ export default async function DashboardLayout({
       style={{ backgroundColor: "var(--db-bg)" }}
     >
       <Sidebar />
-      <div className="flex-1 flex w-full">
+      <div className="flex-1 flex flex-col w-full">
+        <AiQuotaBanner organizationId={user.organization_id} />
         <main className="flex-1">{children}</main>
       </div>
     </div>

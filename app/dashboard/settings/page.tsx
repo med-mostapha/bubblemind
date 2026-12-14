@@ -1,5 +1,6 @@
 "use client";
 
+import AiKeySettings from "@/components/dashboard/ai/AiKeySettings";
 import Initialform from "@/components/dashboard/initialform";
 import { SettingsSkeleton } from "@/components/dashboard/skeletons";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -121,6 +122,8 @@ export default function SettingsPage() {
             </code>
           </div>
         </div>
+
+        <AiKeySettings />
 
         <div className="rounded-2xl border dark:border-white/5 border-zinc-200 dark:bg-zinc-950/70 bg-white p-5 flex flex-col gap-3">
           <h2 className="text-sm font-semibold dark:text-white text-zinc-900">

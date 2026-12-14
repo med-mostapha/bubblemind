@@ -53,7 +53,7 @@ dashboard shows the owner a banner asking them to add a key.
 - [x] **4. API for the organization's key.** `app/api/ai-key/route.ts`:
   GET (status + usage, never the key), PUT (check with OpenRouter, encrypt,
   save), DELETE.
-- [ ] **5. Dashboard UI.** "AI key" section in Settings with usage; banner when
+- [x] **5. Dashboard UI.** "AI key" section in Settings with usage; banner when
   80% or more of the free quota is used.
 - [ ] **6. Docs + final checks.** README, lint, types, build, migrations on
   an empty DB. The user then runs `pnpm db:migrate` and adds
