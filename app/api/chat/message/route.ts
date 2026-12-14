@@ -8,6 +8,11 @@ import {
   metadata,
 } from "@/db/schema";
 import { generateSupportAnswer, type ChatTurn } from "@/lib/openAI";
+import {
+  AiQuotaExceededError,
+  OrganizationKeyRejectedError,
+  withAiAccess,
+} from "@/lib/aiAccess";
 import { and, count, desc, eq, gt } from "drizzle-orm";
 import { createRateLimiter, getClientIp } from "@/lib/rateLimit";
 import { buildKnowledgeContext } from "@/lib/retrieval";
@@ -60,6 +65,11 @@ function tooManyRequests(retryAfterSec: number) {
 
 // Upper bound on items considered per message.
 const MAX_KNOWLEDGE_ITEMS = 200;
+
+// Shown to visitors when the organization has no AI access right now
+// (free quota used up, or its own OpenRouter key was rejected).
+const UNAVAILABLE_MESSAGE =
+  "The assistant is unavailable right now, please try again later.";
 
 export async function POST(req: NextRequest) {
   try {
@@ -186,19 +196,43 @@ export async function POST(req: NextRequest) {
     // Include the previous user turn so follow-ups ("how much is it?")
     // still match the topic they refer to.
     const previousQuestion =
-      [...history].reverse().find((turn) => turn.role === "user")?.content ?? "";
+      [...history].reverse().find((turn) => turn.role === "user")?.content ??
+      "";
     const knowledgeContext = buildKnowledgeContext(
       knowledge,
       `${message} ${previousQuestion}`,
       MAX_CONTEXT_CHARS,
     );
 
-    const answer = await generateSupportAnswer({
-      question: message,
-      history,
-      knowledgeContext,
-      brandName,
-    });
+    let answer: string;
+    try {
+      answer = await withAiAccess(organizationId, (apiKey) =>
+        generateSupportAnswer({
+          question: message,
+          history,
+          knowledgeContext,
+          brandName,
+          apiKey,
+        }),
+      );
+    } catch (error) {
+      if (
+        error instanceof AiQuotaExceededError ||
+        error instanceof OrganizationKeyRejectedError
+      ) {
+        console.warn(
+          `AI unavailable for organization ${organizationId}:`,
+          error.message,
+        );
+        // The visitor's message is kept; the canned reply is not saved.
+        return NextResponse.json({
+          conversationId: convId,
+          answer: UNAVAILABLE_MESSAGE,
+          unavailable: true,
+        });
+      }
+      throw error;
+    }
 
     await db.insert(messages).values({
       organization_id: organizationId,

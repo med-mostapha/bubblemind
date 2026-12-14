@@ -1,5 +1,10 @@
 import { isAuthorized } from "@/lib/isAuthorized";
 import { summarizeMarkdown } from "@/lib/openAI";
+import {
+  aiAccessErrorResponse,
+  hasAiAvailable,
+  withAiAccess,
+} from "@/lib/aiAccess";
 import { db } from "@/db/client";
 import { knowledgeItems } from "@/db/schema";
 import { NextRequest, NextResponse } from "next/server";
@@ -46,6 +51,17 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      // Don't pay for scraping if the summary step can't run anyway.
+      if (!(await hasAiAvailable(user.organization_id))) {
+        return NextResponse.json(
+          {
+            error:
+              "Monthly free AI limit reached. Add your OpenRouter key in Settings to continue.",
+          },
+          { status: 429 },
+        );
+      }
+
       const zenUrl = new URL("https://api.zenrows.com/v1/");
       zenUrl.searchParams.set("apikey", process.env.ZENROWS_API_KEY || "");
       zenUrl.searchParams.set("url", url);
@@ -84,7 +100,9 @@ export async function POST(req: NextRequest) {
           { status: 422 },
         );
       }
-      const summarized = await summarizeMarkdown(scrapedMarkdown);
+      const summarized = await withAiAccess(user.organization_id, (apiKey) =>
+        summarizeMarkdown(scrapedMarkdown, apiKey),
+      );
 
       const [inserted] = await db
         .insert(knowledgeItems)
@@ -116,7 +134,9 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const summarized = await summarizeMarkdown(content);
+      const summarized = await withAiAccess(user.organization_id, (apiKey) =>
+        summarizeMarkdown(content, apiKey),
+      );
 
       const [inserted] = await db
         .insert(knowledgeItems)
@@ -142,6 +162,13 @@ export async function POST(req: NextRequest) {
       );
     }
   } catch (error) {
+    const aiError = aiAccessErrorResponse(error);
+    if (aiError) {
+      return NextResponse.json(
+        { error: aiError.error },
+        { status: aiError.status },
+      );
+    }
     console.error("Error adding knowledge:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },

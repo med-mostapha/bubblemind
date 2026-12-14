@@ -1,5 +1,6 @@
 import { isAuthorized } from "@/lib/isAuthorized";
 import { summarizeMarkdown } from "@/lib/openAI";
+import { aiAccessErrorResponse, withAiAccess } from "@/lib/aiAccess";
 import { db } from "@/db/client";
 import { knowledgeItems } from "@/db/schema";
 import { NextRequest, NextResponse } from "next/server";
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
     if (!contentType.includes("multipart/form-data")) {
       return NextResponse.json(
         { error: "Expected multipart/form-data" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
     if (type !== "upload") {
       return NextResponse.json(
         { error: "Invalid knowledge type for CSV upload" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -71,26 +72,34 @@ export async function POST(req: NextRequest) {
     }
 
     // Let the LLM compress the CSV content into a dense, support-oriented summary.
-    const summarized = await summarizeMarkdown(fileContent);
+    const summarized = await withAiAccess(user.organization_id, (apiKey) =>
+      summarizeMarkdown(fileContent, apiKey),
+    );
 
     await db.insert(knowledgeItems).values({
       organization_id: user.organization_id,
       type: "csv",
       title: file.name,
       raw_content: fileContent,
-      summarized_content: summarized
+      summarized_content: summarized,
     });
 
     return NextResponse.json({
       success: true,
-      message: "CSV knowledge source added"
+      message: "CSV knowledge source added",
     });
   } catch (error) {
+    const aiError = aiAccessErrorResponse(error);
+    if (aiError) {
+      return NextResponse.json(
+        { error: aiError.error },
+        { status: aiError.status },
+      );
+    }
     console.error("Error uploading CSV knowledge:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
-

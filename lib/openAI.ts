@@ -13,9 +13,20 @@ const SUMMARY_MODEL =
 
 const ASSISTANT_MODEL = process.env.OPENROUTER_ASSISTANT_MODEL || SUMMARY_MODEL;
 
-async function callOpenRouter(model: string, messages: OpenRouterMessage[]) {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) throw new Error("OPENROUTER_API_KEY is not configured");
+/** A non-2xx answer from OpenRouter; `status` tells callers why. */
+export class OpenRouterError extends Error {
+  constructor(public readonly status: number) {
+    super(`OpenRouter API request failed (${status})`);
+    this.name = "OpenRouterError";
+  }
+}
+
+async function callOpenRouter(
+  apiKey: string,
+  model: string,
+  messages: OpenRouterMessage[],
+) {
+  if (!apiKey) throw new Error("No OpenRouter API key provided");
 
   const res = await fetch(OPENROUTER_ENDPOINT, {
     method: "POST",
@@ -30,7 +41,7 @@ async function callOpenRouter(model: string, messages: OpenRouterMessage[]) {
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     console.error("OpenRouter error:", res.status, text);
-    throw new Error("OpenRouter API request failed");
+    throw new OpenRouterError(res.status);
   }
 
   const data = (await res.json()) as {
@@ -55,7 +66,7 @@ async function callOpenRouter(model: string, messages: OpenRouterMessage[]) {
   return "";
 }
 
-export async function summarizeMarkdown(markdown: string) {
+export async function summarizeMarkdown(markdown: string, apiKey: string) {
   try {
     const systemPrompt = `
 You are a data summarization engine for an AI customer-support chatbot.
@@ -76,7 +87,7 @@ STRICT RULES:
 The result will be stored as long-term context for a chatbot.
 `.trim();
 
-    const content = await callOpenRouter(SUMMARY_MODEL, [
+    const content = await callOpenRouter(apiKey, SUMMARY_MODEL, [
       { role: "system", content: systemPrompt },
       { role: "user", content: truncate(markdown, MAX_SUMMARY_INPUT_CHARS) },
     ]);
@@ -126,6 +137,8 @@ interface GenerateSupportAnswerParams {
   history?: ChatTurn[];
   knowledgeContext: string;
   brandName?: string;
+  /** OpenRouter key to use (see lib/aiAccess.ts). */
+  apiKey: string;
 }
 
 export async function generateSupportAnswer({
@@ -133,6 +146,7 @@ export async function generateSupportAnswer({
   history = [],
   knowledgeContext,
   brandName,
+  apiKey,
 }: GenerateSupportAnswerParams) {
   try {
     const systemPrompt = `
@@ -150,7 +164,7 @@ KNOWLEDGE CONTEXT:
 ${fixMojibake(knowledgeContext)}
 `.trim();
 
-    const content = await callOpenRouter(ASSISTANT_MODEL, [
+    const content = await callOpenRouter(apiKey, ASSISTANT_MODEL, [
       { role: "system", content: systemPrompt },
       ...history,
       { role: "user", content: question },

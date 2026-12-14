@@ -46,7 +46,7 @@ dashboard shows the owner a banner asking them to add a key.
 - [x] **2. Database tables.** `organization_ai_settings` (encrypted key +
   last 4 characters per organization) and `ai_usage` (count per organization
   per `YYYY-MM` month). Migration `0014`.
-- [ ] **3. Use the right key + enforce the quota.** `lib/aiAccess.ts`
+- [x] **3. Use the right key + enforce the quota.** `lib/aiAccess.ts`
   (`getAiAccess`, atomic `reserveFreeCall`, `getUsage`). `lib/openAI.ts` takes
   an `apiKey`. Chat returns the polite reply when the quota is reached. Adding
   knowledge returns 429 with a message.
