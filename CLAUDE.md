@@ -39,24 +39,29 @@ use instead, with no quota. When the free quota is used up and there's no own
 key, website visitors get a polite "assistant unavailable" reply, and the
 dashboard shows the owner a banner asking them to add a key.
 
-- [x] **0. Plan in `CLAUDE.md`.**
-- [x] **1. Encryption helper.** `lib/secretBox.ts`: AES-256-GCM
+- [x] **0. Plan in `CLAUDE.md`.** (`733ccc1`)
+- [x] **1. Encryption helper.** (`8239d7c`) `lib/secretBox.ts`: AES-256-GCM
   `encryptSecret` / `decryptSecret` using a new `AI_KEYS_ENCRYPTION_KEY`
   (32 bytes, base64). Document it in `.env.example`.
-- [x] **2. Database tables.** `organization_ai_settings` (encrypted key +
+- [x] **2. Database tables.** (`c03a495`) `organization_ai_settings` (encrypted key +
   last 4 characters per organization) and `ai_usage` (count per organization
   per `YYYY-MM` month). Migration `0014`.
-- [x] **3. Use the right key + enforce the quota.** `lib/aiAccess.ts`
+- [x] **3. Use the right key + enforce the quota.** (`f38a42e`) `lib/aiAccess.ts`
   (`getAiAccess`, atomic `reserveFreeCall`, `getUsage`). `lib/openAI.ts` takes
   an `apiKey`. Chat returns the polite reply when the quota is reached. Adding
   knowledge returns 429 with a message.
-- [x] **4. API for the organization's key.** `app/api/ai-key/route.ts`:
+- [x] **4. API for the organization's key.** (`9d34591`) `app/api/ai-key/route.ts`:
   GET (status + usage, never the key), PUT (check with OpenRouter, encrypt,
   save), DELETE.
-- [x] **5. Dashboard UI.** "AI key" section in Settings with usage; banner when
+- [x] **5. Dashboard UI.** (`dba1d84`) "AI key" section in Settings with usage; banner when
   80% or more of the free quota is used.
-- [ ] **6. Docs + final checks.** README, lint, types, build, migrations on
+- [x] **6. Docs + final checks.** README, lint, types, build, migrations on
   an empty DB. The user then runs `pnpm db:migrate` and adds
   `AI_KEYS_ENCRYPTION_KEY` to `.env`.
+
+Still to do by the user: run `pnpm db:migrate` (migration 0014), add
+`AI_KEYS_ENCRYPTION_KEY` to `.env` (and to Vercel), restart `pnpm dev`, then
+test chat, saving an own key in Settings, and the quota banner. Settings
+key save/GET/DELETE against Neon is verified only after that migration.
 
 Out of scope for now: choosing a model per organization, paid plans/billing.

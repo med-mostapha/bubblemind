@@ -102,7 +102,23 @@ Copy the example file and fill it in:
 cp .env.example .env
 ```
 
-[`.env.example`](./.env.example) lists every variable, says which ones are required, and explains where to get each key (Neon, ScaleKit, OpenRouter, ZenRows) or how to generate it (`SESSION_SECRET`).
+[`.env.example`](./.env.example) lists every variable, says which ones are required, and explains where to get each key (Neon, ScaleKit, OpenRouter, ZenRows) or how to generate it (`SESSION_SECRET`, `AI_KEYS_ENCRYPTION_KEY`).
+
+---
+
+## 🤖 AI usage: free quota and your own key
+
+All AI calls (chat replies and knowledge summaries) go through OpenRouter.
+
+- **Free plan:** each organization gets `FREE_MONTHLY_AI_CALLS` calls per
+  month (default 200) on the platform key (`OPENROUTER_API_KEY`). When they
+  are used up, the widget tells visitors the assistant is unavailable, adding
+  knowledge returns an error, and the dashboard shows a banner from 80% usage.
+  The count resets each calendar month (UTC).
+- **Own key:** in **Settings → AI key**, an organization can paste its own
+  OpenRouter key. It is checked with OpenRouter, stored encrypted with
+  `AI_KEYS_ENCRYPTION_KEY`, never shown again (only its last 4 characters),
+  and used instead of the platform key with no MINDORA limit.
 
 ---
 
