@@ -71,6 +71,14 @@ const MAX_KNOWLEDGE_ITEMS = 200;
 const UNAVAILABLE_MESSAGE =
   "The assistant is unavailable right now, please try again later.";
 
+// Sent without calling the AI when the organization has no knowledge yet:
+// with nothing to ground the answer, small models make up facts about the
+// company.
+function noKnowledgeMessage(brandName: string | null | undefined) {
+  const who = brandName ? brandName : "the team";
+  return `Thanks for your message! I don't have any information to answer that yet. Please contact ${who} directly for help.`;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const ipCheck = ipLimiter(getClientIp(req));
@@ -192,6 +200,17 @@ export async function POST(req: NextRequest) {
       .where(eq(knowledgeItems.organization_id, organizationId))
       .orderBy(desc(knowledgeItems.createdAt))
       .limit(MAX_KNOWLEDGE_ITEMS);
+
+    if (knowledge.length === 0) {
+      const answer = noKnowledgeMessage(brandName);
+      await db.insert(messages).values({
+        organization_id: organizationId,
+        conversation_id: convId,
+        role: "assistant",
+        content: answer,
+      });
+      return NextResponse.json({ conversationId: convId, answer });
+    }
 
     // Include the previous user turn so follow-ups ("how much is it?")
     // still match the topic they refer to.

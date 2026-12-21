@@ -13,6 +13,9 @@ const SUMMARY_MODEL =
 
 const ASSISTANT_MODEL = process.env.OPENROUTER_ASSISTANT_MODEL || SUMMARY_MODEL;
 
+// Low temperature: support answers should stick to the knowledge, not improvise.
+const ASSISTANT_TEMPERATURE = 0.2;
+
 /** A non-2xx answer from OpenRouter; `status` tells callers why. */
 export class OpenRouterError extends Error {
   constructor(public readonly status: number) {
@@ -25,6 +28,7 @@ async function callOpenRouter(
   apiKey: string,
   model: string,
   messages: OpenRouterMessage[],
+  options: { temperature?: number } = {},
 ) {
   if (!apiKey) throw new Error("No OpenRouter API key provided");
 
@@ -34,7 +38,7 @@ async function callOpenRouter(
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ model, messages }),
+    body: JSON.stringify({ model, messages, ...options }),
     signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS),
   });
 
@@ -154,7 +158,8 @@ You are a professional AI customer support assistant.
 You are answering on behalf of a company${brandName ? ` called "${brandName}"` : ""}.
 
 STRICT RULES:
-- Answer ONLY based on the PROVIDED KNOWLEDGE CONTEXT. If the answer is not in the knowledge, say you don't know or suggest contacting support.
+- Answer ONLY based on the PROVIDED KNOWLEDGE CONTEXT. If the answer is not in the knowledge, say you don't have that information and suggest contacting the company directly.
+- Never guess or make up anything about the company (what it sells, its location, people, prices, hours, policies) that is not written in the knowledge context.
 - Reply with a SINGLE, short message.
 - Be concise, direct, and helpful.
 - Never invent policies, prices, or guarantees.
@@ -168,7 +173,7 @@ ${fixMojibake(knowledgeContext)}
       { role: "system", content: systemPrompt },
       ...history,
       { role: "user", content: question },
-    ]);
+    ], { temperature: ASSISTANT_TEMPERATURE });
 
     return fixMojibake(content);
   } catch (error) {
