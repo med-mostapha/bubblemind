@@ -2,7 +2,7 @@ import Sidebar from "@/components/dashboard/sidebar";
 import AiQuotaBanner from "@/components/dashboard/ai/AiQuotaBanner";
 import { isAuthorized } from "@/lib/isAuthorized";
 import { redirect } from "next/navigation";
-import React from "react";
+import React, { Suspense } from "react";
 
 export default async function DashboardLayout({
   children,
@@ -20,7 +20,10 @@ export default async function DashboardLayout({
     >
       <Sidebar />
       <div className="flex-1 flex flex-col w-full">
-        <AiQuotaBanner organizationId={user.organization_id} />
+        {/* The key check may call OpenRouter: don't hold the page for it. */}
+        <Suspense fallback={null}>
+          <AiQuotaBanner organizationId={user.organization_id} />
+        </Suspense>
         <main className="flex-1">{children}</main>
       </div>
     </div>

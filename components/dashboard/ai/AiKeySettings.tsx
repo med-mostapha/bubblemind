@@ -3,11 +3,30 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+type KeyHealth =
+  | "none"
+  | "ok"
+  | "rejected"
+  | "no_credit"
+  | "undecryptable"
+  | "unknown";
+
 interface AiKeyStatus {
   hasKey: boolean;
   last4: string | null;
+  keyHealth?: KeyHealth;
   usage: { used: number; limit: number; period: string };
 }
+
+// Shown under the saved key when it no longer works.
+const KEY_PROBLEMS: Partial<Record<KeyHealth, string>> = {
+  rejected:
+    "OpenRouter rejects this key (expired, revoked or wrong). Your chat widget replies \"unavailable\" to visitors until you save a working key.",
+  no_credit:
+    "This key has no credit left on OpenRouter. Your chat widget replies \"unavailable\" to visitors until you add credit or save another key.",
+  undecryptable:
+    "This saved key can't be read anymore, so the free plan is used instead. Please save your key again.",
+};
 
 async function readError(res: Response, fallback: string) {
   const body = await res.json().catch(() => null);
@@ -129,6 +148,11 @@ export default function AiKeySettings() {
               </code>
               . No monthly limit from MINDORA; usage is billed to your
               OpenRouter account.
+              {status.keyHealth && KEY_PROBLEMS[status.keyHealth] && (
+                <span role="alert" className="mt-2 block text-red-400">
+                  {KEY_PROBLEMS[status.keyHealth]}
+                </span>
+              )}
             </p>
           ) : (
             <div className="space-y-2">

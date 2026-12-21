@@ -3,15 +3,18 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { organizationAiSettings } from "@/db/schema";
 import { isAuthorized } from "@/lib/isAuthorized";
-import { getOrganizationKeyInfo, getUsage } from "@/lib/aiAccess";
+import {
+  checkOpenRouterKey,
+  getOrganizationKeyHealth,
+  getUsage,
+  rememberKeyHealth,
+} from "@/lib/aiAccess";
 import { encryptSecret } from "@/lib/secretBox";
 import { createRateLimiter } from "@/lib/rateLimit";
 
 // An organization's own OpenRouter key. The key itself is never sent back:
 // only whether one is saved and its last 4 characters.
 
-const OPENROUTER_KEY_INFO_URL = "https://openrouter.ai/api/v1/key";
-const KEY_CHECK_TIMEOUT_MS = 15_000;
 const MAX_KEY_LENGTH = 200;
 const KEY_PATTERN = /^sk-or-[A-Za-z0-9_-]+$/;
 
@@ -19,13 +22,14 @@ const KEY_PATTERN = /^sk-or-[A-Za-z0-9_-]+$/;
 const saveLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
 
 async function status(organizationId: string) {
-  const [saved, usage] = await Promise.all([
-    getOrganizationKeyInfo(organizationId),
+  const [key, usage] = await Promise.all([
+    getOrganizationKeyHealth(organizationId),
     getUsage(organizationId),
   ]);
   return {
-    hasKey: Boolean(saved),
-    last4: saved?.last4 ?? null,
+    hasKey: key.health !== "none",
+    last4: key.last4,
+    keyHealth: key.health,
     usage,
   };
 }
@@ -42,25 +46,6 @@ export async function GET() {
       { error: "Internal Server Error" },
       { status: 500 },
     );
-  }
-}
-
-/** Asks OpenRouter whether the key is valid, without spending credit. */
-async function checkKeyWithOpenRouter(
-  apiKey: string,
-): Promise<"valid" | "invalid" | "unreachable"> {
-  try {
-    const res = await fetch(OPENROUTER_KEY_INFO_URL, {
-      headers: { Authorization: `Bearer ${apiKey}` },
-      signal: AbortSignal.timeout(KEY_CHECK_TIMEOUT_MS),
-    });
-    if (res.ok) return "valid";
-    if (res.status === 401 || res.status === 403) return "invalid";
-    console.error("OpenRouter key check failed:", res.status);
-    return "unreachable";
-  } catch (error) {
-    console.error("OpenRouter key check failed:", error);
-    return "unreachable";
   }
 }
 
@@ -95,10 +80,19 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const check = await checkKeyWithOpenRouter(apiKey);
+    const check = await checkOpenRouterKey(apiKey);
     if (check === "invalid") {
       return NextResponse.json(
         { error: "OpenRouter rejected this key. Check it and try again." },
+        { status: 422 },
+      );
+    }
+    if (check === "no_credit") {
+      return NextResponse.json(
+        {
+          error:
+            "This key has no credit left on OpenRouter. Add credit or raise the key's limit, then try again.",
+        },
         { status: 422 },
       );
     }
@@ -109,8 +103,9 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    const encrypted = encryptSecret(apiKey);
     const values = {
-      api_key_encrypted: encryptSecret(apiKey),
+      api_key_encrypted: encrypted,
       api_key_last4: apiKey.slice(-4),
       updated_at: new Date(),
     };
@@ -121,6 +116,8 @@ export async function PUT(req: NextRequest) {
         target: organizationAiSettings.organization_id,
         set: values,
       });
+    // Just checked: no need to ask OpenRouter again for the status below.
+    rememberKeyHealth(encrypted, "ok");
 
     return NextResponse.json(await status(user.organization_id));
   } catch (error) {
