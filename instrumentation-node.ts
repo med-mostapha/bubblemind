@@ -1,3 +1,4 @@
+import { warnAboutProductionEnv } from "./lib/checkProductionEnv";
 import net from "node:net";
 
 // Node gives each address of a host only 250 ms to connect before trying
@@ -7,3 +8,6 @@ import net from "node:net";
 // with "fetch failed … ETIMEDOUT". Measured from a client ~200-260 ms away
 // from Neon us-east-1: 2/20 requests failed at 250 ms, 0/20 at 1000 ms.
 net.setDefaultAutoSelectFamilyAttemptTimeout(1000);
+
+// Warn in the logs if production still uses development settings.
+warnAboutProductionEnv();
