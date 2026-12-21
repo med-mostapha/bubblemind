@@ -43,3 +43,9 @@ next-env.d.ts
 
 # local production check report
 PRODUCTION_CHECK.md
+
+# written by `next dev` (Next.js agent files)
+AGENTS.md
+
+# local widget test page (use examples/embed-test.html)
+/index.html
