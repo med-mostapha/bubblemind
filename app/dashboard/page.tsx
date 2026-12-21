@@ -1,5 +1,6 @@
 "use client";
 
+import { redirectToLogin } from "@/lib/redirectToLogin";
 import Initialform from "@/components/dashboard/initialform";
 import { DashboardSkeleton } from "@/components/dashboard/skeletons";
 import { useEffect, useState } from "react";
@@ -26,12 +27,12 @@ export default function DashboardPage() {
     const bootstrap = async () => {
       const response = await fetch("/api/auth/check");
       if (!response.ok) {
-        window.location.assign("/api/auth");
+        redirectToLogin();
         return;
       }
       const user = await response.json().catch(() => null);
       if (!user) {
-        window.location.assign("/api/auth");
+        redirectToLogin();
         return;
       }
 

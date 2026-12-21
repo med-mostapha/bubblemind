@@ -1,5 +1,6 @@
 "use client";
 
+import { redirectToLogin } from "@/lib/redirectToLogin";
 import { useCallback, useEffect, useState } from "react";
 import { MessageSquare, ChevronRight } from "lucide-react";
 
@@ -81,7 +82,7 @@ export default function ConversationsPage() {
     const check = async () => {
       const r = await fetch("/api/auth/check");
       if (!r.ok) {
-        window.location.assign("/api/auth");
+        redirectToLogin();
         return;
       }
       fetchConversations();

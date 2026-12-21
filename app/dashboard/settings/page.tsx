@@ -1,5 +1,6 @@
 "use client";
 
+import { redirectToLogin } from "@/lib/redirectToLogin";
 import AiKeySettings from "@/components/dashboard/ai/AiKeySettings";
 import Initialform from "@/components/dashboard/initialform";
 import { SettingsSkeleton } from "@/components/dashboard/skeletons";
@@ -27,7 +28,7 @@ export default function SettingsPage() {
       try {
         const authRes = await fetch("/api/auth/check");
         if (!authRes.ok) {
-          window.location.assign("/api/auth");
+          redirectToLogin();
           return;
         }
 

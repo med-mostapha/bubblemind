@@ -1,5 +1,6 @@
 "use client";
 
+import { redirectToLogin } from "@/lib/redirectToLogin";
 import Initialform from "@/components/dashboard/initialform";
 import ChatWidgetSettingsPanel from "@/components/dashboard/widget/ChatWidgetSettingsPanel";
 import { useEffect, useRef, useState } from "react";
@@ -84,7 +85,7 @@ export default function WidgetDashboardPage() {
       try {
         const authRes = await fetch("/api/auth/check");
         if (!authRes.ok) {
-          window.location.assign("/api/auth");
+          redirectToLogin();
           return;
         }
 
